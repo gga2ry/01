@@ -98,7 +98,9 @@ func _atlas() -> void:
 		draw_rect(Rect2(-44,-12,88,24),Color(.56,.76,.65,.67))
 		draw_set_transform(ZERO)
 	hit("visit",Rect2(132,202,474,268))
-	lettering("첫 번째 여행  ·  코끝의 빵집",Vector2(369,530),30,INK)
+	lettering("첫 번째 여행",Vector2(279,530),30,INK)
+	draw_circle(Vector2(367,530),3.5,INK,true,-1,true)
+	lettering("코끝의 빵집",Vector2(456,530),30,INK)
 	if (known & 5)==5:
 		fit("sticker",Vector2(553,435),111,.1)
 	lettering("빵이 하나 더 있네?",Vector2(911,184),45,TEAL)
@@ -113,6 +115,8 @@ func _atlas() -> void:
 	else:
 		lettering("빵 사이에 누가 숨었을까?",Vector2(910,447),31,INK,PEN)
 	var next := "그림으로 돌아가기" if from_stage else ("이어하기" if progress in [1,2] else "빵집으로")
+	if progress==3 and not from_stage:
+		next = "다시 놀기"
 	button("visit",next,Vector2(910,531),340,72,TEAL,"",33)
 
 func _friends() -> void:
@@ -135,14 +139,18 @@ func _friends() -> void:
 	lettering(p[1],Vector2(908,233),30,RED,PEN)
 	lettering(p[2],Vector2(908,301),26)
 	lettering(p[3],Vector2(908,342),26)
-	lettering("발견한 행동",Vector2(908,413),29,TEAL)
+	if replay==-2 and time-run_time<3:
+		lettering("빵집에서 %s%s 또 눌러 봐!"%[p[0],"을" if page==0 else "를"],Vector2(908,413),28,RED,PEN)
+	else:
+		lettering("발견한 행동",Vector2(908,413),29,TEAL)
 	for n in 2:
 		var pos := Vector2(801+n*216,505)
 		if known & (1 << (page*2+n)):
 			button("act%d"%n,p[4+n],pos,203,72,IVORY,"retry",23)
 		else:
 			box(center_box(pos,Vector2(202,70)),Color("f4e0ba"),29)
-			lettering("또 눌러 봐!",pos,26,Color("976246"),PEN)
+			lettering("숨은 행동 ?",pos,26,Color("976246"),PEN)
+			hit("undiscovered",center_box(pos,Vector2(202,70)))
 
 func _portrait(unlocked: bool) -> void:
 	var p := Vector2(366,555)

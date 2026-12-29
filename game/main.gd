@@ -28,6 +28,7 @@ var wide := true
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	get_tree().auto_accept_quit = false
 	for child in [stage,journal,audio]:
 		add_child(child)
 	stage.show_behind_parent = true
@@ -40,6 +41,13 @@ func _ready() -> void:
 	"trip","dash","step","caught","happy","up","cloud","run","bread","glass","plant","basket",
 	"pot","lid","feet","dough","shock","morak","knead","home","eye","sticker","retry"]:
 		tex(key)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+		# Give the mixer a chance to release playing streams before the window closes.
+		audio.toggle(true)
+		await get_tree().create_timer(.12).timeout
+		get_tree().quit()
 
 func _resize() -> void:
 	var space := get_viewport_rect().size
@@ -225,6 +233,9 @@ func _dispatch(key: String) -> void:
 		"act0","act1":
 			journal.play(int(key.right(1)))
 			audio.fx(["bun","galpi","baker"][journal.page])
+		"undiscovered":
+			journal.play(-2)
+			audio.fx("hint",-3)
 		"visit":
 			journal.hide()
 			if view==View.COVER: _start()
@@ -394,7 +405,8 @@ func _hud() -> void:
 		var size := 96+42*(1-smoothstep(0,.27,age_award))
 		fit("sticker",sticker_pos,size)
 		lettering("모두 찾았어!",Vector2(691,634),33,TEAL)
-		lettering("기념 우표 보러 가기  ›",Vector2(691,673),26,INK,PEN)
+		lettering("기념 우표 보러 가기",Vector2(681,673),26,INK,PEN)
+		draw_polyline(PackedVector2Array([Vector2(797,665),Vector2(804,672),Vector2(797,679)]),INK,3,true)
 		hit("book",r)
 		burst(sticker_pos,age_award,101)
 	else:

@@ -20,7 +20,10 @@ var taps := {
 	383:[930,490], 529:[651,656], 582:[439,51], 623:[366,236], 643:[799,504],
 	681:[1170,85], 690:[628,326], 725:[1211,55], 788:[619,313],
 	819:[1215,654], 849:[934,558], 873:[61,53], 891:[259,448],
-	912:[346,457], 963:[1138,62]
+	912:[346,457], 963:[1138,62],
+	1001:[272,442], 1014:[660,492], 1033:[354,474], 1057:[353,474],
+	1115:[917,455], 1145:[917,432], 1211:[688,651], 1234:[475,63],
+	1244:[357,226], 1259:[1017,505]
 }
 
 func _initialize() -> void:
@@ -89,6 +92,8 @@ func _process(_delta: float) -> bool:
 		660: check(game.journal.visible and game.journal.page==1 and game.journal.replay==0,"album replay")
 		700: check((game.memories&32)!=0,"baker")
 		764: check(game.clean,"free viewing")
+		793:
+			if demo: game.audio.toggle(true)
 		803:
 			if demo: return finish()
 		830: check(game.progress==0 and (game.memories&5)==5,"replay keeps collection")
@@ -101,6 +106,10 @@ func _process(_delta: float) -> bool:
 			start.call_deferred()
 		990:
 			check(game.audio.muted and game.progress==3 and (game.memories&5)==5,"reload audio, progress and stamps")
+		1027: check(game.stage.visible and not game.progress,"return to cleared stage")
+		1206: check(game.memories==63,"all six actions recorded")
+		1272:
+			check(game.journal.page==1 and game.journal.replay==1,"replay alternate Galpi pose")
 			return finish()
 	return false
 
