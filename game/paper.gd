@@ -66,8 +66,8 @@ func box(rect: Rect2, fill: Color, r := 20, line := 0, border := INK) -> void:
 	draw_style_box(styles[k],rect)
 
 func oval(p: Vector2, radius: Vector2, c: Color) -> void:
-	draw_set_transform(p,0,radius)
-	draw_circle(ZERO,1.0,c,true,-1,true)
+	draw_set_transform(p,0,Vector2(1,radius.y/radius.x))
+	draw_circle(ZERO,radius.x,c,true,-1,true)
 	draw_set_transform(ZERO)
 
 func twinkle(p: Vector2, size: float, color := WHITE) -> void:
