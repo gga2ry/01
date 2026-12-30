@@ -3,16 +3,24 @@ extends "stationery.gd"
 const Artwork := preload("artwork.gd")
 const Sound := preload("res://game/sound.gd")
 const SIZE := Vector2(1122,1402)
-const FLOWERS := [Vector2(76,931),Vector2(71,994),Vector2(103,946)]
+const FLOWERS := Vector2(76,931)
+const Story := preload("story.gd")
+const Act := Story.Action
+var story := Story.new()
+var reward := 0
+var reward_since := 0.
+var reward_alpha := 1.
+var flight_zoom := 1.
+var flight_pan := ZERO
 
 var picture := Artwork.new()
 var crop := Control.new()
 var sound := Sound.new()
 var book := ConfigFile.new()
 var save_path := "user://postcards.cfg"
-var found := [0,0,0]
-var stamps := 0
-var secrets := 0
+var found := 0
+var stamped := false
+var butterflies := false
 var reading := false
 var immersive := false
 var hint := -1
@@ -37,8 +45,9 @@ func _ready() -> void:
 	crop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crop.show_behind_parent = true
 	add_child(crop)
+	picture.story = story
+	picture.select(deck,deck==0 and butterflies)
 	crop.add_child(picture)
-	picture.select(deck,secrets & (1<<deck) != 0)
 	add_child(sound)
 	get_viewport().size_changed.connect(_resize)
 	_resize()
@@ -57,21 +66,24 @@ func _notification(what: int) -> void:
 
 func _restore() -> void:
 	if book.load(save_path)!=OK: return
-	deck = clampi(int(book.get_value("post","index",0)),0,2)
-	stamps = int(book.get_value("post","stamps",0)) & 7
-	secrets = int(book.get_value("post","secrets",0)) & 7
+	story.restore(book)
+	cards = story.collection()
+	# Old gallery indices or stamps cannot grant the new hidden postcards.
+	var saved := int(book.get_value("post","index",0))
+	deck = saved if saved in cards else 0
+	found = int(book.get_value("post","card0",0)) & 7
+	stamped = bool(int(book.get_value("post","stamps",0)) & 1) or found==7
+	butterflies = bool(int(book.get_value("post","secrets",0)) & 1)
 	sound.muted = bool(book.get_value("post","quiet",false))
-	for i in 3:
-		found[i] = int(book.get_value("post","card%d"%i,0)) & 7
 	sky = SKY[deck]
 
 func _save() -> void:
+	story.save(book)
 	book.set_value("post","index",deck)
-	book.set_value("post","stamps",stamps)
-	book.set_value("post","secrets",secrets)
 	book.set_value("post","quiet",sound.muted)
-	for i in 3:
-		book.set_value("post","card%d"%i,found[i])
+	book.set_value("post","card0",found)
+	book.set_value("post","stamps",(int(book.get_value("post","stamps",0)) & 6) | int(stamped))
+	book.set_value("post","secrets",(int(book.get_value("post","secrets",0)) & 6) | int(butterflies))
 	if book.save(save_path)!=OK: push_warning("Cannot save this postcard on this device.")
 
 func _resize() -> void:
@@ -96,7 +108,7 @@ func _layout() -> void:
 	var hp := center+Vector2(slide,-9. if side_tray else -4.)
 	var frame := _box(hp,home+Vector2(24,58))
 	var top := 15. if side_tray else 84.
-	var bottom := 15. if side_tray else 127.
+	var bottom := 15. if side_tray else (84. if deck!=0 else 127.)
 	var side := 127. if side_tray else 13.
 	var space := Rect2(side,top,bounds.x-2.*side,bounds.y-top-bottom)
 	space = _blend(space,Rect2(ZERO,bounds),fold)
@@ -120,18 +132,32 @@ func _layout() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if story.action!=Act.NONE:
+		var last_action := story.action
+		var previous := story.age
+		var card := story.tick(delta)
+		_follow(last_action,previous)
+		if card!=0:
+			reward = card
+			reward_since = elapsed
+			reward_alpha = 1.
+			picture.set_running(false)
+			sound.fx("finish")
+			note = ""
 	if elapsed>=hint_end and hint>=0:
 		hint = -1
 		queue_redraw()
-	if reading and (hint>=0 or elapsed-note_time<1.85): queue_redraw()
+	if reward!=0 or (reading and (hint>=0 or elapsed-note_time<1.85)): queue_redraw()
 
 func _draw() -> void:
 	zones.clear()
-	if open_amount<.03:
-		var total := int(bool(stamps&1))+int(bool(stamps&2))+int(bool(stamps&4))
-		_gallery(sound.muted,total,stamps & (1<<deck) != 0,found[deck]>0 and found[deck]<7)
+	if reward!=0:
+		var from := Vector2(486,1160) if reward==1 else Story.CLAM_AT
+		_special(Artwork.PICTURES[reward],reward,sheet.position+from*sheet.size/SIZE,elapsed-reward_since,reward_alpha)
+	elif open_amount<.03:
+		_gallery(sound.muted,deck==0 and stamped,deck==0 and found>0 and found<7)
 	elif open_amount>.97:
-		_play_controls(found[deck],found[deck]==7,hint,hint_end-elapsed,note,elapsed-note_time)
+		_play_controls(found,found==7,hint,hint_end-elapsed,note,elapsed-note_time)
 
 func _motion() -> Tween:
 	if tween and tween.is_valid(): tween.kill()
@@ -139,13 +165,14 @@ func _motion() -> Tween:
 	return tween
 
 func _moving() -> bool:
-	return tween!=null and tween.is_running()
+	return story.action!=Act.NONE or (tween!=null and tween.is_running())
 
-func _shift(destination: int) -> void:
-	if _moving() or reading: return
-	var next := posmod(destination,3)
-	if next==deck: return
-	var direction := signf(destination-deck)
+func _step(direction: int) -> void:
+	var next := cards[posmod(cards.find(deck)+direction,cards.size())]
+	_shift(next,direction)
+
+func _shift(next: int, direction: int) -> void:
+	if _moving() or reading or next==deck or next not in cards: return
 	var travel := (bounds.x+mat.size.length())*.5
 	sound.fx("paper")
 	var t := _motion()
@@ -156,7 +183,7 @@ func _shift(destination: int) -> void:
 		_layout(),slide,-travel*direction,.17).set_ease(Tween.EASE_IN)
 	t.tween_callback(func():
 		deck = next
-		picture.select(deck,secrets & (1<<deck) != 0)
+		picture.select(deck,deck==0 and butterflies)
 		_save())
 	t.tween_method(func(x:float):
 		slide = x
@@ -167,6 +194,7 @@ func _read(value: bool) -> void:
 	if reading==value or _moving(): return
 	sound.fx("paper")
 	reading = value
+	picture.playing = reading and deck==0
 	immersive = false
 	fold = 0.
 	pan = ZERO
@@ -196,11 +224,11 @@ func _show_note(message: String) -> void:
 	queue_redraw()
 
 func _reveal(slot: int) -> void:
-	if not reading or immersive or slot<0: return
-	if found[deck] & (1<<slot):
-		_show_note(TARGETS.label(deck,slot))
+	if deck!=0 or not reading or immersive or slot<0: return
+	if found & (1<<slot):
+		_show_note(TARGETS.label(slot))
 		return
-	if found[deck]==7: return
+	if found==7: return
 	hint = slot
 	hint_end = elapsed+2.4
 	pan = ZERO
@@ -213,39 +241,46 @@ func _hit(p: Vector2) -> void:
 	if immersive:
 		_toggle_fold()
 		return
-	if not aperture.has_point(p): return
+	if deck!=0 or not aperture.has_point(p): return
 	var spot := (p-sheet.position)*SIZE/sheet.size
 	var radius := clampf(14.*SIZE.x/sheet.size.x,10.,51.)
-	var key := 1<<deck
-	if found[deck]==7 and not (secrets & key) and spot.distance_to(FLOWERS[deck])<120.:
-		secrets |= key
+	if found==7 and not butterflies and spot.distance_to(FLOWERS)<120.:
+		butterflies = true
 		picture.reveal_secret()
 		sound.fx("leaves")
 		_save()
 		return
-	var slot := TARGETS.hit(deck,spot,radius)
+	var slot := TARGETS.hit(spot,radius)
+	var action := story.tap(spot,slot,radius,picture.time)
+	# The skater and cat count for the normal search even when they act.
+	if action!=Act.NONE:
+		_start_action(action)
+		if action==Act.RETURN: return
 	if slot<0: return
 	var bit := 1<<slot
-	picture.react(TARGETS.point(deck,slot))
-	if found[deck]&bit:
-		sound.fx("tap",-6)
+	if action==Act.NONE: picture.react(TARGETS.point(slot))
+	if found&bit:
+		if action==Act.NONE: sound.fx("tap",-6)
 		return
 	hint = -1
-	found[deck] |= bit
-	if found[deck]==7:
-		stamps |= key
+	found |= bit
+	if found==7:
+		stamped = true
 		sound.fx("finish")
 		_show_note("모두 찾았어요!")
-	else:
+	elif action==Act.NONE:
 		sound.fx("stamp")
-		_show_note(TARGETS.label(deck,slot))
+		_show_note(TARGETS.label(slot))
 	_save()
 
 func _activate(id: String,p: Vector2) -> void:
 	if _moving(): return
+	if reward!=0:
+		if id in ["keep","keepsake"]: _keep()
+		return
 	match id:
-		"prev": _shift(deck-1)
-		"next": _shift(deck+1)
+		"prev": _step(-1)
+		"next": _step(1)
 		"open","picture": _read(true)
 		"back": _read(false)
 		"sound":
@@ -255,11 +290,11 @@ func _activate(id: String,p: Vector2) -> void:
 		"fold": _toggle_fold()
 		"hint":
 			for j in 3:
-				if not (found[deck] & (1<<j)):
+				if not (found & (1<<j)):
 					_reveal(j)
 					break
 		"reset":
-			found[deck] = 0
+			found = 0
 			zoom = 1.
 			pan = ZERO
 			sound.fx("paper")
@@ -267,13 +302,15 @@ func _activate(id: String,p: Vector2) -> void:
 			_save()
 			_show_note("다시 찾아볼까요?")
 		_:
-			if id.begins_with("dot"): _shift(int(id.right(1)))
+			if id.begins_with("dot"):
+				var idx := int(id.right(1))
+				_shift(idx,signi(idx-deck))
 			elif id.begins_with("slot"): _reveal(int(id.right(1)))
 			elif reading: _hit(p)
 	queue_redraw()
 
 func _magnify(anchor: Vector2, factor: float) -> void:
-	if not reading or _moving() or not aperture.has_point(anchor): return
+	if reward!=0 or not reading or _moving() or not aperture.has_point(anchor): return
 	var now := clampf(zoom*factor,1.,4.)
 	if now<1.02: now = 1.
 	var offset := anchor-aperture.get_center()
@@ -299,8 +336,8 @@ func _touch(id:int, p:Vector2, on:bool) -> void:
 		if not contacts.is_empty(): return
 		var key := pressed
 		pressed = ""
-		if not reading and absf(p.x-down.x)>42. and absf(p.x-down.x)>absf(p.y-down.y):
-			_shift(deck+(-1 if p.x>down.x else 1))
+		if not reading and cards.size()>1 and absf(p.x-down.x)>42. and absf(p.x-down.x)>absf(p.y-down.y):
+			_step(-1 if p.x>down.x else 1)
 		elif not reading and slide!=0:
 			_motion().tween_method(func(x:float):
 				slide = x
@@ -329,11 +366,11 @@ func _drag(id:int, p:Vector2) -> void:
 				break
 		return
 	if down.distance_to(p)>9.: dragged=true
-	if not dragged: return
+	if not dragged or reward!=0: return
 	pressed = ""
 	if reading:
 		pan += p-old
-	else:
+	elif cards.size()>1:
 		slide = clampf((p.x-down.x)*.65,-.56*bounds.x,.56*bounds.x)
 	_layout()
 
@@ -357,16 +394,19 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMagnifyGesture: _magnify(to_local(e.position),e.factor)
 	elif e is InputEventKey and e.pressed and not e.echo and not _moving():
 		sound.begin()
+		if reward!=0:
+			if e.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE]: _keep()
+			return
 		match e.keycode:
-			KEY_RIGHT: _shift(deck+1)
-			KEY_LEFT: _shift(deck-1)
+			KEY_RIGHT: _step(1)
+			KEY_LEFT: _step(-1)
 			KEY_ENTER,KEY_SPACE: _read(true)
 			KEY_ESCAPE,KEY_BACKSPACE:
 				if immersive: _toggle_fold()
 				else: _read(false)
 			KEY_M: _activate("sound",ZERO)
 			KEY_H:
-				if reading and not immersive: _activate("hint",ZERO)
+				if deck==0 and reading and not immersive: _activate("hint",ZERO)
 			KEY_V: _toggle_fold()
 			KEY_F11:
 				var win := get_window()
@@ -374,3 +414,71 @@ func _input(e: InputEvent) -> void:
 
 func _blend(a: Rect2,b: Rect2,k: float) -> Rect2:
 	return Rect2(a.position.lerp(b.position,k),a.size.lerp(b.size,k))
+
+func _start_action(action: int) -> void:
+	hint = -1
+	hover = ""
+	flight_zoom = zoom
+	flight_pan = pan
+	match action:
+		Act.READ:
+			sound.fx("paper")
+			_show_note("빵을 훔친 건 누구지?")
+		Act.CAUGHT:
+			sound.fx("bun")
+			_show_note("딱 걸렸네!")
+		Act.SPILL:
+			sound.fx("bun")
+			_show_note("앗, 내 진주!")
+		Act.SWAT:
+			sound.fx("tap")
+			_show_note("툭!")
+		Act.RETURN:
+			sound.fx("hint")
+			_show_note("다시 조개 품으로")
+	cards = story.collection()
+	_save()
+
+# All framing stays in illustration coordinates, including when a clue was
+# tapped from a manually enlarged view. Do not move the character hitboxes.
+func _aim(point: Vector2, factor: float, weight: float) -> void:
+	zoom = lerpf(flight_zoom,factor,weight)
+	var target := (.5*SIZE-point)*aperture.size*factor/SIZE
+	pan = flight_pan.lerp(target,weight)
+	_layout()
+
+func _follow(action: int, previous: float) -> void:
+	var t := story.age
+	match action:
+		Act.READ:
+			var focal := smoothstep(0.,.47,t)-smoothstep(1.98,2.65,t)
+			_aim(Story.PAPER_AT,1.+2.18*focal,smoothstep(0.,.47,t))
+		Act.CAUGHT:
+			var glide := smoothstep(1.55,2.41,t)
+			var factor := 2.32+glide*.89-1.03*sin(PI*glide)
+			var pos := Vector2(645,400).lerp(Story.PAPER_AT,glide)
+			_aim(pos,factor,smoothstep(0.,.32,t))
+			if previous<.99 and t>=.99: sound.fx("tap",-4)
+			if previous<Story.TURN_AT and t>=Story.TURN_AT: sound.fx("paper")
+		Act.SPILL:
+			var route := smoothstep(.26,1.78,t)
+			_aim(Vector2(735,1160).lerp(Vector2(378,1248),route),1.95,smoothstep(0.,.46,t))
+		Act.SWAT:
+			_aim(Vector2(535,1190),1.78,smoothstep(0.,.78,t))
+		Act.RETURN:
+			_aim(Vector2(742,1169),2.82,smoothstep(0.,.94,t))
+			if previous<.75 and t>=.75: sound.fx("paper")
+
+func _keep() -> void:
+	if elapsed-reward_since<.73 or _moving(): return
+	sound.fx("stamp")
+	flight_zoom = zoom
+	flight_pan = pan
+	_motion().tween_method(func(x:float):
+		reward_alpha = 1.-x
+		_aim(SIZE*.5,1.,x),0.,1.,.42).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func():
+		reward = 0
+		hover = ""
+		picture.set_running(true)
+		queue_redraw())

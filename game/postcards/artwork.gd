@@ -12,10 +12,14 @@ const CAST := [
     preload("res://game/postcards/bakery/rain.gd"),
     preload("res://game/postcards/bakery/frog.gd")
 ]
+const Story := preload("story.gd")
+const News := preload("bakery/news.gd")
+var story: Story
+var news := News.new()
+var pearl := Story.Pearl.new()
+var playing := false
 const ROOSTS := [
-    [Vector2(112, 980), Vector2(54, 870), Vector2(180, 1072), Vector2(850, 630), Vector2(1030, 772)],
-    [Vector2(108, 961), Vector2(117, 888), Vector2(151, 1128), Vector2(1036, 423), Vector2(640, 1215)],
-    [Vector2(87, 909), Vector2(175, 813), Vector2(340, 946), Vector2(915, 366), Vector2(871, 1150)]
+    Vector2(112, 980), Vector2(54, 870), Vector2(180, 1072), Vector2(850, 630), Vector2(1030, 772)
 ]
 const FLIGHT := 2.4
 const FLASH := .69
@@ -29,6 +33,12 @@ var _secret := -1.0
 var _sparks: Array[Dictionary] = []
 
 func _ready() -> void:
+    add_child(news)
+    add_child(pearl)
+    news.draw.connect(func():
+        if playing and index==0: news.paint(story.paper_pose(),story.paper_age()))
+    pearl.draw.connect(func():
+        if playing and index==0: pearl.paint(story.pearl_pose(),story.pearl_age()))
     _overlay.draw.connect(_finishing_touches)
     add_child(_overlay)
     _refresh()
@@ -36,7 +46,7 @@ func _ready() -> void:
 func select(which: int, secret: bool) -> void:
     index = clampi(which, 0, PICTURES.size()-1)
     time = 0.0
-    _secret = FLIGHT if secret else -1.0
+    _secret = FLIGHT if index==0 and secret else -1.0
     _sparks.clear()
     if is_node_ready():
         _refresh()
@@ -48,10 +58,14 @@ func _refresh() -> void:
             add_child(actor)
             _actors.append(actor)
             actor.draw.connect(func(): actor.paint(time))
-        move_child(_overlay, -1)
+        move_child(news,-1)
+        move_child(pearl,-1)
+        move_child(_overlay,-1)
     for actor in _actors:
         actor.visible = index == 0
         actor.queue_redraw()
+    news.queue_redraw()
+    pearl.queue_redraw()
     _overlay.queue_redraw()
     queue_redraw()
     _update_clock()
@@ -78,6 +92,9 @@ func _process(delta: float) -> void:
         return
     if index == 0:
         time = fposmod(time + delta, 15.0)
+        _actors[1].caught_age = story.caught_age() if playing else -1.
+        news.queue_redraw()
+        pearl.queue_redraw()
         for actor in _actors:
             actor.queue_redraw()
     if _sparks.is_empty() and (_secret < 0 or _secret >= FLIGHT):
@@ -96,7 +113,7 @@ func _draw() -> void:
 
 func _finishing_touches() -> void:
     if _secret >= 0:
-        for i in ROOSTS[index].size():
+        for i in ROOSTS.size():
             _butterfly(i)
     for burst in _sparks:
         var u: float = burst.age / FLASH
@@ -116,17 +133,17 @@ func _butterfly(i: int) -> void:
     if progress <= 0.0:
         return
     var flight := 1.0-smoothstep(.0,1.,progress)
-    var pos: Vector2 = ROOSTS[index][i]
+    var pos: Vector2 = ROOSTS[i]
     pos += flight*Vector2(86*sin(6*progress+i*3.1), 120-44*sin(progress*14+i))
     var size: float = [1.0,.63,.48,.7,.84][i] * smoothstep(0,.12,progress)
     var angle := .52*sin(i*2.5+1.6) + .44*flight*cos(7*progress)
     var flap := 1.0 - .79*absf(sin(29*progress))*sqrt(flight)
-    var ink: Color = [Color("573138"),Color("76576b"),Color("112956")][index]
-    var palette := [[Color("ff9b43"),Color("65cad1")],[Color("f39b72"),Color("a596df")],[Color("ff629d"),Color("1cd4ce")]]
+    var ink := Color("573138")
+    var palette := [Color("ff9b43"),Color("65cad1")]
     for side in [-1,1]:
         _overlay.draw_set_transform(pos,angle,Vector2(side*size*flap,size))
         var wing := PackedVector2Array([Vector2(0,2),Vector2(10,-18),Vector2(29,-32),Vector2(40,-35),Vector2(45,-30),Vector2(44,-17),Vector2(39,-5),Vector2(30,2),Vector2(34,9),Vector2(31,20),Vector2(23,26),Vector2(13,25),Vector2(2,12)])
-        _overlay.draw_colored_polygon(wing,palette[index][i%2])
+        _overlay.draw_colored_polygon(wing,palette[i%2])
         if index != 2:
             wing.append(wing[0])
             _overlay.draw_polyline(wing,ink,2.0,true)

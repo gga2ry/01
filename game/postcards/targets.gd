@@ -2,21 +2,9 @@ extends RefCounted
 
 ## Silhouettes, focus points and hit areas share native illustration coordinates.
 ## The thumbnails sample the page directly, so no rectangular crop is visible.
-const SHEETS := [
-	preload("res://game/postcards/bakery/art/Street.png"),
-	preload("res://game/postcards/garden.png"),
-	preload("res://game/postcards/noon.png"),
-]
-const LABELS := [
-	"낮잠 자는 고양이", "밀가루를 나르는 달팽이", "롤러스케이트를 탄 조개",
-	"빵 수레를 끄는 고슴도치", "졸고 있는 찻잔", "바게트 위의 참새",
-	"찻잔에서 목욕하는 새", "보드를 타는 강아지", "집게 사이의 꽃게",
-]
-const FOCUS := [
-	Vector2(183,1324), Vector2(479,486), Vector2(757,1174),
-	Vector2(862,1260), Vector2(322,1075), Vector2(321,851),
-	Vector2(727,109), Vector2(966,646), Vector2(565,837),
-]
+const SHEET := preload("res://game/postcards/bakery/art/Street.png")
+const LABELS := ["낮잠 자는 고양이", "밀가루를 나르는 달팽이", "롤러스케이트를 탄 조개"]
+const FOCUS := [Vector2(183,1324), Vector2(479,486), Vector2(757,1174)]
 # Outlines run around the object itself. Concavities between feet, around
 # the handle and between the claws leave the card's paper showing through.
 const OUTLINES := [
@@ -43,57 +31,18 @@ const OUTLINES := [
 		711,1250,707,1248,699,1249,695,1245,698,1238,696,1234,698,1229,706,1223,
 		719,1217,726,1205,713,1199,706,1191,698,1184,698,1178,705,1178,709,1175,
 		702,1171,698,1166,699,1158,703,1154,
-	], [
-		790,1257,790,1249,795,1245,793,1238,798,1229,809,1229,812,1220,820,1215,
-		830,1216,833,1223,840,1225,842,1235,850,1248,861,1240,852,1238,867,1230,
-		860,1227,876,1223,869,1217,882,1217,880,1213,894,1217,889,1210,901,1216,
-		905,1211,905,1218,912,1217,911,1223,916,1229,931,1232,931,1237,928,1241,
-		920,1245,918,1249,911,1251,906,1259,908,1263,905,1269,909,1276,913,1275,
-		911,1280,906,1282,900,1273,891,1277,878,1279,875,1286,878,1288,870,1290,
-		869,1278,854,1283,845,1287,847,1297,843,1307,835,1313,826,1312,820,1307,
-		821,1298,814,1301,806,1299,800,1301,791,1299,788,1291,790,1281,789,1271,
-		781,1269,784,1260,
-	], [
-		266,1065,266,1056,272,1049,283,1043,298,1037,320,1032,349,1030,361,1031,
-		371,1036,377,1045,377,1052,366,1096,374,1094,379,1096,383,1104,382,1111,379,1117,373,1120,361,1122,353,1119,349,1115,337,1118,308,1120,
-		289,1117,279,1110,262,1110,249,1106,242,1100,239,1090,240,1077,245,1070,
-		251,1065,262,1064,266,1066,270,1076,262,1075,255,1076,252,1081,252,1090,
-		255,1095,264,1100,272,1100,274,1094,270,1075,
-	], [
-		301,857,302,855,310,854,312,850,317,847,318,841,321,838,327,837,331,839,
-		333,843,343,843,343,846,334,846,332,849,331,856,328,860,326,861,328,865,
-		325,865,323,861,320,861,321,866,318,866,317,861,311,859,310,857,303,859,
-	], [
-		702,131,703,125,696,123,690,120,690,116,694,114,687,112,687,108,697,106,
-		689,103,687,99,690,95,696,95,690,87,685,79,687,75,692,75,701,79,711,86,
-		720,98,723,109,729,100,735,95,742,94,749,95,752,99,763,97,764,100,755,105,
-		763,106,762,109,754,110,747,120,742,131,
-	], [
-		925,620,930,618,938,619,951,615,953,613,960,615,971,616,982,612,985,616,
-		981,628,1002,628,1007,623,1006,618,1000,615,1001,610,1007,610,1014,615,
-		1016,621,1013,628,1009,633,1010,652,1004,652,998,647,969,649,967,655,1002,653,1010,653,1031,648,1035,653,1034,659,1028,664,
-		1017,666,1020,671,1019,677,1015,681,1008,683,1002,680,1000,675,1001,668,
-		961,671,961,678,957,685,953,688,946,688,941,684,940,676,942,672,927,671,
-		921,668,921,662,924,657,945,656,946,660,951,660,958,652,958,649,950,649,951,640,939,640,937,645,931,644,932,639,
-		929,635,926,628,
-	], [
-		529,860,529,852,522,849,518,845,516,839,511,835,510,828,512,820,518,815,
-		523,814,522,822,530,816,534,815,535,823,533,830,526,838,531,844,540,836,
-		546,833,542,829,542,821,547,819,553,819,557,823,562,819,570,818,575,821,
-		573,830,579,832,590,838,592,827,584,822,581,812,590,815,588,805,595,806,
-		601,812,603,820,601,828,599,837,594,846,597,856,578,859,
 	],
 ]
 static var _icons: Array[Dictionary] = []
 
 static func _get_icon(key:int) -> Dictionary:
 	if _icons.is_empty():
-		_icons.resize(9)
+		_icons.resize(OUTLINES.size())
 	if _icons[key].is_empty():
 		var polygon := PackedVector2Array()
 		var uv := PackedVector2Array()
 		var coords: Array = OUTLINES[key]
-		var artwork: Texture2D = SHEETS[key / 3]
+		var artwork: Texture2D = SHEET
 		for i in range(0,coords.size(),2):
 			var p := Vector2(coords[i],coords[i+1])
 			polygon.append(p)
@@ -104,23 +53,23 @@ static func _get_icon(key:int) -> Dictionary:
 		_icons[key] = {"poly":polygon,"uv":uv,"box":box,"texture":artwork}
 	return _icons[key]
 
-static func draw_icon(canvas:CanvasItem,index:int,slot:int,center:Vector2,extent:float) -> void:
-	var icon := _get_icon(index*3+slot)
+static func draw_icon(canvas:CanvasItem,slot:int,center:Vector2,extent:float) -> void:
+	var icon := _get_icon(slot)
 	var box: Rect2 = icon.box
 	var ratio := extent / maxf(box.size.x,box.size.y)
-	var anchor := box.get_center().lerp(point(index,slot),0.20)
+	var anchor := box.get_center().lerp(point(slot),0.20)
 	var transform := Transform2D(Vector2.RIGHT*ratio,Vector2.DOWN*ratio,center-anchor*ratio)
 	canvas.draw_polygon(transform * icon.poly,PackedColorArray([Color.WHITE]),icon.uv,icon.texture)
 
-static func point(index:int,slot:int) -> Vector2:
-	return FOCUS[index*3+slot]
+static func point(slot:int) -> Vector2:
+	return FOCUS[slot]
 
-static func label(index:int,slot:int) -> String:
-	return LABELS[index*3+slot]
+static func label(slot:int) -> String:
+	return LABELS[slot]
 
-static func hit(index:int,p:Vector2,padding:float) -> int:
+static func hit(p:Vector2,padding:float) -> int:
 	for slot in 3:
-		var icon := _get_icon(index*3+slot)
+		var icon := _get_icon(slot)
 		var box: Rect2 = icon.box
 		if not box.grow(padding+1.0).has_point(p):
 			continue

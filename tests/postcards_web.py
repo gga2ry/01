@@ -45,10 +45,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Document) as server, sync_playwright(
         page.context.set_offline(True)
         page.wait_for_selector("#cover", state="detached", timeout=120000)
 
-    def check(tag, box, color, minimum):
+    def check(tag, box, color, minimum, delay=800):
         # Sample a stable UI region, ignoring the animated artwork.
         path = opts.output / f"{tag}.png"
-        page.wait_for_timeout(800)
+        page.wait_for_timeout(delay)
         page.screenshot(path=str(path))
         left, top, right, bottom = box
         with Image.open(path) as shot:
@@ -57,20 +57,27 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Document) as server, sync_playwright(
         print(tag, hits, flush=True)
         assert hits >= minimum, (tag, hits, errors)
 
-    load()
-    mint, red, cream = (182, 221, 207), (233, 84, 64), (255, 249, 232)
-    corner = (0, 120, 60, 200)
-    check("gallery", corner, mint, 3000)
-    for start, end, tag, color in [(300, 110, "garden", (246, 213, 177)), (110, 300, "bakery", mint)]:
-        page.mouse.move(start, 390)
+    def swipe(tag, color):
+        page.mouse.move(300, 390)
         page.mouse.down()
-        page.mouse.move(end, 390, steps=8)
+        page.mouse.move(110, 390, steps=8)
         page.mouse.up()
         check(tag, corner, color, 3000)
 
+    def collect(tag, delay):
+        # The keep button becomes active only after the reward has settled.
+        check(tag, (136, 684, 278, 720), red, 3100, delay)
+        page.touchscreen.tap(207, 702)
+        check(tag + "-kept", tray, cream, 9000)
+
+    load()
+    mint, red, cream = (182, 221, 207), (233, 84, 64), (255, 249, 232)
+    corner = (0, 120, 60, 200)
     tray = (50, 715, 360, 775)
     mark = (102, 751, 128, 778)
     teal = (39, 135, 124)
+    check("gallery", corner, mint, 3000)
+    swipe("locked", mint)
     page.touchscreen.tap(207, 404)
     check("open", tray, cream, 9000)
     page.mouse.click(378, 48)
@@ -81,10 +88,29 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Document) as server, sync_playwright(
     check("fold", tray, mint, 13000)
     page.touchscreen.tap(200, 410)
     check("unfold", tray, cream, 9000)
+
+    # Read the frog's newspaper, then catch the giraffe by its shirt.
+    page.touchscreen.tap(196, 560)
+    check("newspaper", (102, 25, 312, 70), teal, 75, 950)
+    page.wait_for_timeout(2300)
+    page.mouse.click(338, 426)
+    collect("garden-reward", 5550)
+
+    # Follow the skater's pearl as the camera moves to the cat and back.
+    page.touchscreen.tap(275, 564)
+    page.wait_for_timeout(2500)
+    page.touchscreen.tap(76, 590)
+    page.wait_for_timeout(1700)
+    page.touchscreen.tap(266, 530)
+    collect("noon-reward", 3500)
+
     page.touchscreen.tap(36, 48)
     check("back", (126, 709, 288, 759), red, 3500)
     load()
-    page.wait_for_timeout(700)
+    check("reloaded", corner, mint, 3000)
+    swipe("garden", (246, 213, 177))
+    swipe("noon", (244, 196, 206))
+    swipe("bakery", mint)
     page.mouse.click(207, 734)
     check("restored", mark, teal, 100)
     page.set_viewport_size({"width": 844, "height": 414})

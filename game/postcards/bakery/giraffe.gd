@@ -15,6 +15,9 @@ const FAR := preload("res://game/postcards/bakery/art/EarRear.png")
 const JAW := preload("res://game/postcards/bakery/art/Jaw.png")
 const EYES := preload("res://game/postcards/bakery/art/Eyes.png")
 var ribbon:=ArrayMesh.new()
+var caught_age := -1.0
+const RELEASE := .36
+const IMPACT := 1.01
 
 static func rise(t:float,a:float,b:float)->float:
 	return smoothstep(a,b,t)
@@ -25,7 +28,7 @@ static func hold(t:float,a:float,b:float,c:float,d:float)->float:
 static func bump(t:float,mid:float,d:float)->float:
 	return exp(-pow((t-mid)/d,2.0))
 
-static func acting(t:float) -> Vector3:
+static func acting(t:float, age:float=-1.) -> Vector3:
 	var cycle:=t*TAU/15.0
 	var eat:=hold(t,4.86,5.16,7.31,7.65)
 	var chewing:=eat*sin(TAU*(t-4.86)*1.78)
@@ -45,10 +48,16 @@ static func acting(t:float) -> Vector3:
 	nod+=.040*chewing+.145*bump(t,7.46,.21)-.275*hold(t,8.15,8.56,9.92,10.46)
 	nod-=.14*hold(t,11.01,11.45,11.81,12.22)
 	var tip:=amount*.97+nod
+	if age>0. and age<1.8:
+		# A short recoil, then a slower return to the uninterrupted idle clock.
+		var lift:=hold(age,0.,.18,.195,.43)
+		var stiff:=hold(age,0.,.17,.74,1.72)
+		amount+=.066*lift+.058*stiff
+		tip+=.33*lift-.099*stiff+.048*stiff*sin(age*20.)
 	return Vector3(amount,tip,chewing)
 
-static func joints(t:float)->PackedVector2Array:
-	var a:=acting(t)
+static func joints(t:float, age:float=-1.)->PackedVector2Array:
+	var a:=acting(t,age)
 	var path:=PackedVector2Array([REST[0]])
 	for j in range(1,REST.size()):
 		var v:Vector2=REST[j]-REST[j-1]
@@ -60,8 +69,8 @@ static func joints(t:float)->PackedVector2Array:
 		path.append(path[-1]+v.rotated(phi))
 	return path
 
-static func site(t:float)->Transform2D:
-	return Transform2D(acting(t).y,joints(t)[-1])
+static func site(t:float, age:float=-1.)->Transform2D:
+	return Transform2D(acting(t,age).y,joints(t,age)[-1])
 
 static func bite_position(t:float)->Vector2:
 	return site(t)*(NOSE-H)
@@ -172,8 +181,10 @@ func _chin(gape:float,pouch:float)->void:
 	draw_mesh(mandible,JAW)
 
 func paint(t:float)->void:
-	var path:=joints(t)
-	var a:=acting(t)
+	var age := caught_age
+	var surprise := hold(age,.0,.13,.86,1.65)
+	var path := joints(t,age)
+	var a := acting(t,age)
 	var cycle:=TAU*t/15.
 	var bite:=Transform2D(a.y,path[-1])
 	var idle:=.014*sin(3.*cycle)
@@ -186,6 +197,7 @@ func paint(t:float)->void:
 	_warm_loaf(t)
 	var ear_flick:=.38*(bump(t,1.92,.09)+bump(t,8.1,.075)+bump(t,11.8,.12))-.29*bump(t,8.3,.10)
 	var ear_yaw:=ear_flick+.048*sin(cycle*6.)-.30*hold(t,3.69,4.27,4.69,5.32)
+	ear_yaw += surprise*(.24+.23*sin(age*21.0))
 	var root:=Vector2(630,364)
 	draw_set_transform(bite*(root-H),a.y-ear_yaw*.79)
 	draw_texture(FAR,Vector2(600,351)-root)
@@ -195,20 +207,36 @@ func paint(t:float)->void:
 	var gape:=.48*hold(t,3.48,4.06,4.25,4.51)+.125*hold(t,4.20,4.51,5.31,5.74)
 	gape+=eat*(.114+.108*a.z)
 	var pouch:=filled*(1.0-.19*a.z)+.08*eat
+	gape = lerpf(gape,.46+.065*cos(age*15.),surprise)
+	pouch = lerpf(pouch,.58*hold(age,.0,.14,.23,RELEASE),surprise)
 	draw_set_transform_matrix(bite)
 	_chin(gape,pouch)
 	var loafpos:=Vector2(594,422)
-	if t<4.33:
+	var initial := fposmod(t-age,15.)
+	var take_from_rack := age>=0. and age<1.8 and initial>=3.6 and initial<=4.33
+	if t<4.33 and not take_from_rack:
 		bun(loafpos,-.03,Vector2(1.10,1.15))
-	elif t<6.84:
+	elif t>=4.33 and t<6.84 and not (age>=0. and age<=1.24):
 		# Three bites. Tuck the cut edge behind the moving upper lip.
 		var gulp:=.31*rise(t,5.02,5.32)+.29*rise(t,5.62,5.89)+.4*rise(t,6.16,6.49)
 		var center:=loafpos+Vector2(27*gulp,-21*gulp+1.5*a.z)
 		var size:=1.-.86*gulp
 		var sc:=Vector2(1.10*size,1.15*size*(1.-.18*bump(t,4.43,.16)+.085*a.z))
-		bun(bite*(center-H),a.y-.03+.05*a.z,sc)
+		bun(bite*(center-H),a.y-.03+.05*a.z,sc*rise(age,1.24,1.78) if age>0. else sc)
 	elif t>=13.46:
 		bun(loafpos-Vector2(0,2.8*bump(t,13.56,.08)),-.03,Vector2(1.10,1.15))
+	if age>=0. and age<RELEASE:
+		# Partly swallowed rolls slide back out as the mouth opens.
+		var gulp:=.31*rise(t,5.02,5.32)+.29*rise(t,5.62,5.89)+.4*rise(t,6.16,6.49)
+		var present:=initial>4.33 and initial<6.84
+		var start:=loafpos+Vector2(27*gulp,-21*gulp+1.5*a.z) if present else NOSE+Vector2(10,-8)
+		var free:=rise(age,.0,.29)
+		var scale_bun:=lerpf((1.-.86*gulp) if present else .0,1.,free)
+		if take_from_rack:
+			var grab:=rise(age,.0,.13)
+			bun(loafpos.lerp(bite*(loafpos-H),grab),a.y*grab-.03,Vector2(1.1,1.15))
+		elif scale_bun>.01:
+			bun(bite*(start.lerp(loafpos,free)-H),a.y-.03,Vector2(1.1,1.15)*scale_bun)
 	draw_set_transform_matrix(bite)
 	draw_texture(FACE,Vector2(590,320)-H)
 	# A tapered pen stroke ends in the cheek without exposing the hinge.
@@ -225,12 +253,16 @@ func paint(t:float)->void:
 	var content:=hold(t,5.35,5.55,6.24,6.45)
 	var openness:=(.86+.53*glance+.27*watch)*(1.-blink)*(1.-content)
 	var look:=Vector2(-.33+.82*glance-.26*watch,.08+.51*glance+.35*watch)
+	openness = lerpf(openness,2.45,surprise)
+	look = look.lerp(Vector2(-.2,.13+.66*rise(age,.33,.66)),surprise)
 	express(Vector2(624,376.6)-H,7.4,openness,look)
 	express(Vector2(648,376.2)-H,9.2,openness,look)
 	root=Vector2(660,361)
 	draw_set_transform(bite*(root-H),a.y+ear_yaw)
 	draw_texture(EAR,Vector2(650,338)-root)
 	draw_set_transform(Vector2.ZERO)
+	if age>=0. and age<1.8:
+		_splat(t,age,bite)
 
 func _warm_loaf(t:float)->void:
 	# Faint dry-brush wisps above the newly replaced roll.
@@ -249,3 +281,65 @@ func _warm_loaf(t:float)->void:
 			pts.append(Vector2(x,410-21*y-15*phase))
 		draw_polyline(pts,Color(1.,.96,.85,alpha*.28),3.2,true)
 		draw_polyline(pts,Color(1.,.96,.85,alpha*.9),1.2,true)
+
+# Touch bounds follow the articulated neck rather than its rectangular texture.
+static func hit(p:Vector2,t:float,pad:float)->bool:
+	var path := joints(t)
+	var q := Transform2D(acting(t).y,path[-1]).affine_inverse()*p+H
+	if q.distance_to(Vector2(642,378)) <= 31.+pad: return true
+	if q.distance_to(Geometry2D.get_closest_point_to_segment(q,NOSE,Vector2(648,338))) <= 15.+pad: return true
+	for j in range(1,path.size()):
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p,path[j-1],path[j])) <= 19.+pad: return true
+	if Rect2(905,716,66,107).grow(pad).has_point(p): return true
+	if Rect2(883,740,29,43).grow(pad).has_point(p): return true
+	return Rect2(914,818,44,149).grow(pad).has_point(p)
+
+func _splat(t:float,age:float,head:Transform2D)->void:
+	# Ink drops spring off the temples, leaving the eyes free of overlays.
+	if age<.66:
+		var pulse:=sin(PI*age/.66)
+		for j in 5:
+			var dir:=Vector2.from_angle(-2.66+.54*j+head.get_rotation())
+			var p:=head*(Vector2(642,364)-H)+dir*(47+49*age)
+			draw_set_transform(p,dir.angle(),Vector2.ONE*pulse)
+			var mark:=PackedVector2Array([Vector2(-10,0),Vector2(2,-4),Vector2(7,-3),Vector2(9,0),Vector2(7,3),Vector2(2,4)])
+			draw_colored_polygon(mark,Color("caf2f5"))
+			mark.append(mark[0])
+			draw_polyline(mark,INK,1.6,true)
+		draw_set_transform(Vector2.ZERO)
+	if age<RELEASE: return
+	# Derive release pose from idle time, including when a catch straddles 15s.
+	var launch:=site(fposmod(t-age+RELEASE,15.),RELEASE)
+	var start:=launch*(Vector2(594,422)-H)
+	var x:=clampf(lerpf(start.x,540.,.56),535.,655.)
+	var awning:=Vector2(x,575.-.136*(x-470.))
+	var u:=minf(1.,(age-RELEASE)/(IMPACT-RELEASE))
+	var p:=start.lerp(awning,u)-Vector2(0,(awning.y-start.y+94.)*u*(1.-u))
+	var after:=age-IMPACT
+	var spin:=launch.get_rotation()-.03-TAU*.94*u
+	var squash:=bump(age,IMPACT,.037)
+	if after>=0.:
+		var v:=minf(1.,after/.33)
+		p+=Vector2(-43*after,23*v-121*v*(1.-v)+maxf(0.,after-.33)*169.)
+		spin+=4.8*after
+		_flakes(awning+Vector2(0,11),after)
+	var size:=1.-rise(age,1.38,1.64)
+	if size>.02:
+		if u>.53 and after<0.:
+			for j in [-1,1]:
+				draw_line(p+Vector2(12*j,-24),p+Vector2(12*j+3,-39),Color(INK,.65),1.6,true)
+		bun(p,spin,Vector2(1.1+.17*squash,1.15-.38*squash)*size)
+		draw_set_transform(Vector2.ZERO)
+
+func _flakes(origin:Vector2,age:float)->void:
+	for j in 14:
+		var dx:=age*(54.+13.*(j%6))*(1. if j%2 else -1.)
+		var flight:=.23+.026*(j%7)
+		var bounce:=minf(flight,age)
+		var r:=age-flight
+		var hop:=clampf(r,0.,flight*.45)
+		var y:=-.136*dx-821.*(bounce*(flight-bounce)+hop*(flight*.45-hop))
+		var pos:=origin+Vector2(dx,y+maxf(0.,r)*43.)
+		var rad:=(2.7+j%3)*(1.-rise(age,.51,.78))
+		draw_circle(pos,rad,INK,true,-1,true)
+		draw_circle(pos,rad*.77,Color("ffcb62"),true,-1,true)
