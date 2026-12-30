@@ -21,7 +21,7 @@ HEAD = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#ffefcf">
+<meta name="theme-color" content="#b6ddcf">
 <title>{title}</title>
 {icon}
 """
@@ -29,36 +29,30 @@ HEAD = """<!doctype html>
 SHELL = """
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#fff2d9;overflow:hidden;touch-action:none}
-canvas{display:block;outline:none}
-#cover{position:fixed;inset:0;display:grid;place-items:center;color:#593b2c;
-  background:radial-gradient(ellipse at 50% 40%,#fff9e9,#ffebcb);
+html,body{margin:0;width:100%;height:100%;background:#b6ddcf;
+  overflow:hidden;touch-action:none;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;outline:none}
+#cover{position:fixed;inset:0;display:grid;place-items:center;color:#553930;
+  background:#b6ddcf;
   font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   padding:22px;transition:opacity .28s;pointer-events:none}
 #cover.done{opacity:0}
-section{display:grid;justify-items:center;gap:18px;text-align:center}
-#message{margin:0;font-size:clamp(16px,3vmin,24px);font-weight:650;word-break:keep-all}
-#track{position:relative;width:min(58vw,260px);height:10px;border-radius:10px;
-  background:#e8d6b6;box-shadow:0 1px 3px #78451b24 inset}
-#bar{position:absolute;inset:0 auto 0 0;width:5%;border-radius:10px;
-  background:#dc5936;transition:width .22s}
-#bar:after{content:"";position:absolute;right:0;bottom:-7px;width:12px;height:20px;
-  background:#c13d2b;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
-#mark{width:58px;height:48px;animation:float 1.4s ease-in-out infinite}
+section{display:grid;justify-items:center;gap:clamp(10px,2vmin,18px);
+  max-width:26em;text-align:center;word-break:keep-all}
+#message{margin:0;font-size:clamp(16px,3vmin,22px);font-weight:650;line-height:1.5}
+#track{width:min(55vw,220px);height:10px;border-radius:10px;
+  background:#fffbeb;box-shadow:0 2px 0 #55393036;overflow:hidden}
+#bar{height:100%;width:5%;border-radius:inherit;background:#ec523e;transition:width .22s}
+#mark{width:clamp(64px,18vmin,106px);height:auto;animation:float 1.4s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-4px) rotate(-4deg)}}
 @media(prefers-reduced-motion:reduce){#mark{animation:none}#cover,#bar{transition:none}}
 </style></head><body>
-<canvas id="canvas" tabindex="0"></canvas>
+<canvas id="canvas" tabindex="0" aria-label="엽서 한 장"></canvas>
 <div id="cover" role="status"><section>
-<svg id="mark" viewBox="0 0 58 48" fill="none" stroke="#653e2b" stroke-width="2.8"
-  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M4 10Q16 5 29 12Q42 5 54 10L53 39Q40 34 29 41Q18 34 5 39Z" fill="#fffdf5"/>
-  <path d="M29 12V40M11 17Q17 15 23 18M11 24Q17 22 23 25M36 17Q42 14 48 17" stroke="#af895e"/>
-  <path d="M34 29L43 28V46L39 42L34 46Z" fill="#d4442f" stroke="none"/>
-</svg>
-<p id="message">수첩을 펼치고 있어요</p>
+<img id="mark" alt="" src="__MAIL_ICON__">
+<p id="message">엽서를 꺼내고 있어요</p>
 <div id="track"><div id="bar"></div></div>
-<noscript>게임을 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+<noscript><style>#message,#track{display:none}</style>엽서를 열려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
 </section></div>
 """
 
@@ -97,7 +91,9 @@ function fail(error) {
   console.error(error);
   document.getElementById("track").hidden = true;
   document.getElementById("message").textContent =
-    "수첩을 열지 못했어요. 파일을 저장한 뒤 WebGL 2를 지원하는 최신 브라우저에서 열어 주세요.";
+    window.isSecureContext === false
+      ? "엽서 파일을 저장한 뒤 직접 열거나 HTTPS에서 열어 주세요."
+      : "엽서를 열지 못했어요. 파일을 다시 저장한 뒤 WebGL 2를 지원하는 최신 브라우저에서 열어 주세요.";
 }
 async function start() {
   const missing = Engine.getMissingFeatures({threads: false});
@@ -106,7 +102,7 @@ async function start() {
   const engine = new Engine(config);
   await engine.startGame({
     onProgress(current, total) {
-      if (total > 0) bar.style.width = (5 + 88 * current / total) + "%";
+      if (total > 0) bar.style.width = (5 + 88 * Math.min(1, current / total)) + "%";
     }
   });
   bar.style.width = "100%";
@@ -144,11 +140,16 @@ def pack(folder, output, title):
             or config.get("executable") != "index" or (folder / "index.side.wasm").exists()):
         raise ValueError("Export index.html with GDExtension and PWA support disabled")
     title_match = re.search(r"<title>(.*?)</title>", shell, re.S)
-    if not title:
-        title = html.unescape(title_match[1]) if title_match else "여행 수첩"
-    icon_path = folder / "index.icon.png"
-    icon = b64(icon_path.read_bytes()) if icon_path.exists() else ""
-    icon_tag = f'<link rel="icon" href="data:image/png;base64,{icon}">' if icon else ""
+    title = title or (html.unescape(title_match[1]).strip() if title_match else "") or "엽서 한 장"
+    config["canvasResizePolicy"] = 2  # Let Godot follow viewport changes and device scale.
+    # The standalone shell replaces Godot's status-splash and uses the project's
+    # original envelope at every screen density, including on offline file URLs.
+    envelope = Path(__file__).resolve().parents[2] / "game/postcards/ink/mail.svg"
+    if envelope.is_file():
+        icon = "data:image/svg+xml;base64," + b64(envelope.read_bytes())
+    else:
+        icon = "data:image/png;base64," + b64((folder / "index.icon.png").read_bytes())
+    icon_tag = f'<link id="-gd-engine-icon" rel="icon" href="{icon}">'
 
     # Only adapt the exported loader's asset lookups. Browser fetch() and
     # AudioWorklet APIs remain untouched for the rest of the page.
@@ -168,7 +169,7 @@ def pack(folder, output, title):
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", encoding="utf-8", newline="\n") as out:
         out.write(HEAD.format(title=html.escape(title), icon=icon_tag))
-        out.write(SHELL)
+        out.write(SHELL.replace("__MAIL_ICON__", icon))
         for name in files:
             out.write(f'<script id="{name}" type="application/octet-stream">')
             out.write(b64(gzip.compress((folder / name).read_bytes(), compresslevel=6, mtime=0)))

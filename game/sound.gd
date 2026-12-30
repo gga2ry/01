@@ -9,7 +9,8 @@ var index := 0
 
 func _ready() -> void:
 	for key in EFFECTS:
-		sounds[key] = load("res://assets/audio/" + key + ".wav")
+		var path := "res://assets/audio/" + str(key) + ".wav"
+		if ResourceLoader.exists(path): sounds[key] = load(path)
 	for j in range(8):
 		var player := AudioStreamPlayer.new()
 		add_child(player)

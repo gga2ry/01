@@ -1,20 +1,22 @@
-; Galpi, an illustrated hidden-object game
+; A Postcard Walk
 config_version=5
 
 [application]
-config/name="갈피의 그림 여행"
-config/version="0.1.0"
-run/main_scene="res://game/main.tscn"
+config/name="엽서 한 장"
+config/version="0.2.0"
+run/main_scene="res://game/postcards/postcards.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Galpi"
-boot_splash/bg_color=Color(1, 0.948, 0.825, 1)
+config/custom_user_dir_name="PostcardWalk"
+boot_splash/bg_color=Color(0.71, 0.86, 0.80, 1)
 boot_splash/show_image=false
-config/icon="res://assets/art/icon.png"
+config/icon="res://game/postcards/ink/mail.svg"
 
 [display]
-window/size/viewport_width=1280
-window/size/viewport_height=720
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/window_width_override=396
+window/size/window_height_override=704
 window/size/resizable=true
 window/stretch/mode="disabled"
 window/handheld/orientation=6
@@ -26,7 +28,7 @@ pointing/emulate_mouse_from_touch=false
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.102, 0.236, 0.233, 1)
+environment/defaults/default_clear_color=Color(0.71, 0.86, 0.80, 1)
 textures/default_filters/use_nearest_mipmap_filter=false
 
 [audio]

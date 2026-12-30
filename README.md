@@ -1,81 +1,70 @@
-# 갈피의 그림 여행
+# 엽서 한 장
 
-Godot 4.7.2로 만든 한 장짜리 숨은그림찾기 게임입니다. 첫 여행지는 구름섬의 **코끝의 빵집**입니다. 획득한 기념 우표와 친구들이 보여 준 행동은 여행 수첩에 남습니다.
+세 가지 그림체로 그린 빵집을 한 장씩 펼쳐 보는 Godot 4.7.2 숨은그림찾기입니다. 손으로 넘기거나 양옆 화살표로 고른 뒤 엽서를 눌러 보세요. 각 그림에서 세 친구를 찾으면 우표에 완료 도장이 찍힙니다. 틀리거나 오래 걸려도 불이익은 없습니다.
 
-## 플레이
+| 엽서 | 그림 |
+| --- | --- |
+| 오늘도 줄 서는 빵집 | 15초마다 기린, 개구리, 제빵사와 주변 소품이 움직입니다. |
+| 식빵 정원의 오후 | 연한 색연필로 그린 정원입니다. |
+| 한낮의 빵집 | 선명한 색과 면으로 그린 거리입니다. |
 
-- **여행 시작** 또는 커다란 수첩을 선택하세요. 짧은 여행 장면은 한 번 눌러 건너뛸 수 있습니다.
-- 아래쪽 그림 두 개와 같은 친구를 찾아보세요. 순서는 자유롭고 오답이나 시간 제한이 없습니다. 돋보기 또는 아직 못 찾은 친구의 초상화를 누르면 그 친구가 있는 곳을 잠깐 표시합니다.
-- 빵집 주인과 진열대도 눌러 보세요. 친구를 찾은 뒤 한 번 더 누르면 도감에 새로운 행동이 남습니다.
-- 두 친구를 다 찾으면 하단의 기념 우표가 여행 지도와 연결됩니다. 도감에서는 초상화를 골라 발견한 행동을 다시 볼 수 있습니다.
-- 눈 모양 버튼을 누르면 그림만 남습니다. 아무 데나 한 번 눌러 돌아옵니다.
-- 집 버튼은 첫 화면으로 이동합니다. 중간에 나갔다면 **이어하기**, 모두 찾았다면 **다시 놀기**가 표시됩니다. 다시 놀아도 도감과 우표는 유지됩니다.
+## 조작
 
-터치와 왼쪽 클릭을 지원합니다. 가로 화면을 기준으로 구성했으며 세로 화면에서는 그림과 입력 좌표가 함께 90도 회전합니다. PC에서 창을 세로로 좁히면 가로 방향으로 넓혀 주세요.
+- 마우스와 터치를 지원합니다. 그림 안에서는 휠이나 두 손가락으로 확대하고 끌어서 이동합니다.
+- 돋보기는 아직 못 찾은 친구 한 명을 알려 줍니다. 하단의 그림을 누르면 해당 친구만 표시합니다. 가로 화면에서는 목록이 오른쪽으로 이동합니다.
+- 눈 모양 버튼을 누르면 감상 모드가 됩니다. 그림이나 아래 손잡이를 누르면 돌아옵니다.
+- 모두 찾은 후에도 그림을 둘러볼 수 있습니다. 둥근 화살표를 누르면 현재 엽서의 찾기만 새로 시작합니다. 완료 도장과 발견한 숨은 변화는 남습니다.
+- 첫 화면의 스피커로 소리를 켜고 끌 수 있습니다.
 
 | 키 | 기능 |
 | --- | --- |
-| Enter 또는 Space | 시작, 장면 건너뛰기 |
-| Tab | 수첩 열기와 닫기 |
-| H | 힌트 |
-| M | 음소거 전환 |
-| V | 그림 감상 모드 |
-| Esc | 닫기 또는 첫 화면으로 돌아가기 |
-| F11 | 데스크톱 실행 파일의 전체 화면 전환 |
+| ← / → | 엽서 넘기기 |
+| Enter / Space | 그림 열기 |
+| H / V | 힌트 / 감상 모드 |
+| M | 소리 전환 |
+| Esc | 감상 모드 닫기 또는 엽서로 돌아가기 |
+| F11 | 데스크톱 전체 화면 전환 |
 
-## 실행과 저장
+진행은 `user://postcards.cfg`에 자동 저장됩니다. 네이티브 버전은 Godot 사용자 데이터 폴더의 `PostcardWalk`를 사용합니다. 브라우저에서는 같은 사이트의 저장 공간에 기록하므로 비공개 창이나 사이트 데이터 삭제 시 유지되지 않을 수 있습니다. 이전 갈피 버전의 그림과 소스는 저장소에 남아 있고 기존 저장 기록은 건드리지 않습니다. 새 빌드에는 이전 수첩과 마스코트 화면을 제외했습니다.
 
-- Windows x64 배포본은 압축을 푼 뒤 `Galpi.exe`를 실행합니다. 서명되지 않은 개발용 빌드입니다.
-- Linux x86-64 배포본은 압축을 풀고 `./Galpi.x86_64`를 실행합니다. 필요하면 먼저 `chmod +x Galpi.x86_64`를 실행하세요.
-- 단일 파일판 `Galpi.html`은 다운로드한 뒤 WebGL 2 및 DecompressionStream을 지원하는 최신 브라우저에서 엽니다. 외부 리소스를 내려받지 않습니다. 로컬 HTML을 제한하는 뷰어나 브라우저에서는 일반 웹 배포본을 localhost 또는 HTTPS로 서비스하세요.
-- 네이티브 진행 정보는 `user://journal.cfg`에 기록합니다. Windows는 `%APPDATA%/Galpi`, Linux 기본 설정은 `~/.local/share/Galpi`입니다. 웹은 브라우저의 사이트 저장 공간을 사용합니다. 로컬 파일의 저장 권한이나 시크릿 모드, 사이트 데이터 삭제, 브라우저 변경에 따라 기록이 유지되지 않을 수 있습니다.
-- 소리에는 직접 합성한 환경음과 효과음이 들어 있습니다. 첫 사용자 입력부터 재생됩니다.
+## 실행 및 빌드
 
-## 프로젝트 실행
-
-Godot 4.7.2 표준판에서 `project.godot`을 불러온 뒤 F5를 누릅니다. 호환성 렌더러를 사용하며 한국어 글꼴이 포함되어 있습니다. CLI에서는 프로젝트 루트에서 다음을 실행합니다.
+프로젝트 루트의 `project.godot`을 Godot 4.7.2 표준판으로 열고 F5를 누릅니다. 플러그인은 필요하지 않습니다. CLI로 실행할 경우 아래 명령을 사용합니다.
 
 ```sh
 godot --headless --import
 godot --path .
 ```
 
-| 파일 | 담당 |
-| --- | --- |
-| game/main.gd | 타이틀, 구름섬 입장, 입력 변환, 저장, 진행 표시 |
-| game/bakery.gd | 애니메이션, 리본 궤적, 김과 불빛, 각 대상의 터치 영역 |
-| game/journal.gd | 지도, 우표, 친구 도감, 행동 재생 |
-| game/paper.gd | 일러스트와 수첩에 공통으로 쓰이는 그리기 함수 |
-| game/sound.gd | 환경음과 효과음 동시 재생 |
-| assets/art | 그림과 자세별 투명 스프라이트 |
-| tools/audio/bakery.py | Python, NumPy, SciPy로 효과음 재생성 |
-
-첫 그림만 구현되어 있습니다. 다음 그림을 연결할 때는 `game/bakery.gd`의 enter, act, focus, target 흐름을 참고하고 지도와 저장 키도 별도로 추가합니다. 현재 발견 상태는 두 친구의 비트로, 도감은 친구당 두 행동으로 저장됩니다. 모락이는 필수 찾기 대상에 포함되지 않습니다.
-
-## 빌드
-
-Godot 4.7.2용 공식 내보내기 템플릿을 설치하고 프로젝트를 가져온 뒤 실행합니다. 출력 폴더는 프로젝트 밖에 둡니다.
+내보낼 때 같은 버전의 공식 템플릿이 필요합니다. 웹은 단일 스레드 WebGL 2를 사용합니다. 아래 마지막 명령이 외부 파일을 받지 않는 단일 HTML을 만듭니다. 로컬 HTML 실행이 제한된 환경에서는 localhost 또는 HTTPS에서 열어 주세요.
 
 ```sh
 mkdir -p ../out/web
-godot --headless --export-release "Windows Desktop" ../out/Galpi.exe
-godot --headless --export-release Linux ../out/Galpi.x86_64
+godot --headless --export-release 'Windows Desktop' ../out/Postcards.exe
+godot --headless --export-release Linux ../out/Postcards.x86_64
 godot --headless --export-release Web ../out/web/index.html
-python3 tools/web/pack.py ../out/web ../out/Galpi.html
+python3 tools/web/pack.py ../out/web ../out/Postcards.html
 ```
 
-일반 웹 배포는 `../out/web`의 파일 전체를 같은 경로에 둡니다. 단일 HTML 생성기는 4.7.2 단일 스레드 웹 템플릿에 맞춰 작성되었습니다. 엔진을 업그레이드할 때는 로더와 오디오 모듈 경로를 확인하세요.
+## 편집과 검증
 
-## 검증
+| 파일 | 용도 |
+| --- | --- |
+| game/postcards/app.gd | 엽서 선택과 열기, 화면 배치, 입력 변환, 진행 저장 |
+| game/postcards/stationery.gd, ink/ | 카드와 도장, 그리기 도구, 손글씨 로고 및 아이콘 |
+| game/postcards/artwork.gd, bakery/ | 전체 원화와 분리 레이어, 캐릭터 동작, 숨은 변화 |
+| game/postcards/targets.gd | 원화 좌표로 그린 윤곽과 터치 영역, 힌트 위치 |
+| game/sound.gd | 프로젝트의 환경음과 효과음 |
 
-첫 번째 명령은 별도 테스트 저장 파일로 두 가지 발견 순서, 재시작, 음소거, 수첩을 검사합니다. 두 번째 명령은 렌더링 화면에서 플레이 영상을 기록합니다. 세 번째는 Python Playwright와 Chromium을 사용해 브라우저에서 HTML을 열고, 네트워크를 끈 상태로 마우스와 터치 입력을 보낸 뒤 화면과 저장 데이터를 검사합니다.
+세 엽서는 원화 좌표 1122 × 1402를 공유합니다. 캐릭터와 손에 든 소품은 원화 작업 단계에서부터 따로 그리는 것을 권장합니다. 미리보기와 플레이 화면은 같은 레이어를 사용합니다. 찾기 목록의 그림은 원화에서 윤곽 내부만 그대로 표시합니다.
 
 ```sh
-godot --headless --fixed-fps 30 --script res://tests/playthrough.gd
-godot --fixed-fps 30 --write-movie ../out/play.avi --script res://tests/playthrough.gd -- --demo
-python3 tests/browser.py ../out/Galpi.html ../out/browser-test --chromium /usr/bin/chromium
+godot --headless --fixed-fps 30 --script res://tests/postcards.gd
+python3 tests/postcards_web.py ../out/Postcards.html ../out/browser --chromium /usr/bin/chromium
 ```
 
-## 제작 및 라이선스
+첫 검사는 별도 임시 저장 파일로 엽서 세 장의 터치, 힌트, 확대, 감상, 완료, 숨은 변화, 재시작과 저장 복원을 확인합니다. 두 번째 검사는 Python의 Playwright와 Pillow 및 Chromium을 사용해 단일 HTML에서 실제 입력과 화면 전환을 확인합니다.
 
-이 대화에서 만든 갈피 시안을 바탕으로 GPT 이미지 생성으로 배경과 동작별 그림을 제작했습니다. 동작과 터치 반응은 Godot에서 구현합니다. Godot 엔진의 MIT 고지는 `GODOT-LICENSE.txt`에 있습니다. 주아와 개구 글꼴은 SIL Open Font License 1.1을 따르며 원문은 `assets/fonts`에 있습니다.
+## 제작과 라이선스
+
+앞서 이 프로젝트에서 만든 빵집 원화와 환경음, 효과음을 사용합니다. Godot 엔진의 MIT 라이선스는 `GODOT-LICENSE.txt`에, 개구와 주아 글꼴의 SIL Open Font License 1.1은 `assets/fonts`에 있습니다.
