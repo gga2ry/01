@@ -50,9 +50,10 @@ func tap(x:int,y:int):
 		await tree.process_frame
 	await settle()
 	if game.room and game.phase=="play":
-		var shot_data=game.lighting
-		frames_seen[Vector3(shot_data.pos.x,shot_data.pos.y,shot_data.z)]=true
-		lights_seen[shot_data.tint]=true
+		if game.lighting:
+			var shot_data=game.lighting
+			frames_seen[Vector3(shot_data.pos.x,shot_data.pos.y,shot_data.z)]=true
+			lights_seen[shot_data.tint]=true
 		if game.sel and game.selected_tile is TextureRect:
 			var art=game.selected_tile.texture
 			if art.atlas!=game.texture(game.Items.sheet(game.room,game.sel)) or art.region!=game.Items.RECTS[game.room][game.sel]:

@@ -15,7 +15,10 @@ const RECTS = {
 		"needle":Rect2(1005,525,472,450), "door_key":Rect2(218,3,1336,446),
 		"carrot":Rect2(168,104,682,1270)},
 	"F":{"button":Rect2(116,151,395,399), "key":Rect2(925,154,1123,389),
-		"door_key":Rect2(174,462,1384,421)}
+		"door_key":Rect2(174,462,1384,421)},
+	"G":{"crank":Rect2(545,66,479,369), "bulb":Rect2(1140,21,266,460),
+		"star_key":Rect2(26,537,453,462), "popcorn":Rect2(581,530,364,477),
+		"coupon":Rect2(1028,598,494,324)}
 }
 static var masks := {}
 

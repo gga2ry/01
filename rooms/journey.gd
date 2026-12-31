@@ -16,10 +16,11 @@ const HARDWARE = {
 const Items = preload("res://rooms/items.gd")
 const COAST = preload("res://rooms/coast.gd")
 const THEATRE = preload("res://rooms/theatre.gd")
+const CINEMA = preload("res://rooms/cinema.gd")
 const SUMMER = preload("res://rooms/summer.gd")
 const BAG = Vector2(86,845)
 const BAG_START = Vector2(249,840)
-const ROOMS={"A":COAST,"B":COAST,"C":THEATRE,"D":THEATRE,"E":SUMMER,"F":SUMMER}
+const ROOMS={"A":COAST,"B":COAST,"C":THEATRE,"D":THEATRE,"E":SUMMER,"F":SUMMER,"G":CINEMA}
 var room := ""
 var world: Control
 var exposure: ShaderMaterial
@@ -68,6 +69,9 @@ func _input(e):
 		if e is InputEventMouse or e is InputEventKey or e is InputEventScreenTouch:
 			get_viewport().set_input_as_handled()
 		return
+	if room=="G" and puzzle.view.input(e):
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
 		_cancel()
 		get_viewport().set_input_as_handled()
@@ -89,12 +93,16 @@ func _fullscreen():
 	var full = DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
+# After the premiere the square remains explorable for the hidden postcard.
+func exploring() -> bool:
+	return phase=="play" or (room=="G" and phase=="done")
+
 func _cancel():
 	if not room: return
 	if overlay:
 		overlay = ""
 		refresh()
-	elif phase!="play":
+	elif not exploring():
 		_home()
 	elif sel or expanded:
 		_deselect()
@@ -148,10 +156,10 @@ func start(id:String, reset:=false):
 	refresh()
 	appear(page,0,.24)
 
-func win():
+func win(reveal:=""):
 	if phase!="play": return
 	phase = "done"
-	detail = ""
+	detail = reveal
 	sel = ""
 	expanded = false
 	fx("accept")
@@ -198,7 +206,7 @@ func item(id: String, dest: Rect2) -> Control:
 
 func pickup(id:String,item_id:String,dest:Rect2) -> TextureRect:
 	var art = Items.place(self,canvas,item_id,dest)
-	if phase=="play":
+	if exploring():
 		var fit=art.texture.get_size()
 		fit*=minf(dest.size.x/fit.x,dest.size.y/fit.y)
 		var hit=spot(id,Rect2(dest.get_center()-fit*.5,fit),"take")
@@ -206,18 +214,18 @@ func pickup(id:String,item_id:String,dest:Rect2) -> TextureRect:
 	return art
 
 func cursor_item() -> String:
-	return sel if room and phase=="play" and not busy and not overlay and detail!="zoom" else ""
+	return sel if room and exploring() and not busy and not overlay and detail!="zoom" else ""
 
 func spot(id: String, r: Rect2, kind:="action"):
-	if phase!="play": return null
+	if not exploring(): return null
 	return hotspot(canvas,r,_act.bind(id),id,kind)
 
 func shape(id: String, points:Array, kind:="action"):
-	if phase!="play": return null
+	if not exploring(): return null
 	return shaped(canvas,points,_act.bind(id),id,kind)
 
 func _act(id: String):
-	if busy or overlay or phase!="play": return
+	if busy or overlay or not exploring(): return
 	if expanded: _toggle()
 	await puzzle.act(id)
 	if not busy: save()
@@ -227,14 +235,17 @@ func _empty():
 
 func refresh():
 	_new_page()
-	if phase=="play":
+	if exploring():
 		hotspot(page,FULL,_empty,"","default")
 		_paint_world(page)
 		if detail:
 			_show_detail()
 		else:
 			coin(page,"menu",75,71,_menu,90)
-		if detail not in ["zoom","clock","cycle","change","pole","rinse","ropes","proof","wings","collection","cabinet"]: _bag()
+		if room=="G":
+			puzzle.view.mount()
+			if puzzle.show_bag(): _bag()
+		elif detail not in ["zoom","clock","cycle","change","pole","rinse","ropes","proof","wings","collection","cabinet"]: _bag()
 	else:
 		_end_page()
 	if overlay: _overlay()
@@ -245,7 +256,10 @@ func _paint_world(frame:Control):
 	if camera_move and camera_move.is_valid(): camera_move.kill()
 	world=box(frame,FULL)
 	canvas=world
-	_photo(world,room,FULL)
+	var scene=_photo(world,room,FULL)
+	if room=="G":
+		puzzle.town(scene)
+		return
 	exposure=ShaderMaterial.new()
 	exposure.shader=LIGHT
 	puzzle.paint()

@@ -1,7 +1,7 @@
 extends "res://interface.gd"
 ## Independent illustrations, each with a separate notebook entry.
 const TRAIN = preload("res://progress.gd")
-const NAMES = {"A":"무인 빨래방", "B":"이발소", "C":"인형극장", "D":"사진관", "E":"재봉실", "F":"여름방학 과학실"}
+const NAMES = {"G":"옥상 영화관", "A":"무인 빨래방", "B":"이발소", "C":"인형극장", "D":"사진관", "E":"재봉실", "F":"여름방학 과학실", "Cabin":"침대 열차"}
 const PAPER = Color("#f0eadd")
 const TYPE = Color("#282b32")
 const ACCENT = Color("#ad4029")
@@ -32,25 +32,21 @@ func gallery():
 	slab(page,FULL,PAPER)
 	var i=0
 	for id in NAMES:
-		var x=79+(i%3)*510
-		var y=53+floori(i/3.0)*365
-		var b=hotspot(page,Rect2(x,y,486,335),chosen.emit.bind(id),id,"travel")
-		var card=slab(b,Rect2(0,0,486,335),MILK,INVISIBLE,4,5)
-		_photo(card,id,Rect2(11,11,464,261))
-		txt(card,NAMES[id],Rect2(32,273,422,58),27,TYPE,true)
+		var x=44+(i%4)*400
+		var y=168+floori(i/4.0)*322
+		var action=_cabin if id=="Cabin" else chosen.emit.bind(id)
+		var b=hotspot(page,Rect2(x,y,376,278),action,id,"travel")
+		var card=slab(b,Rect2(0,0,376,278),MILK,INVISIBLE,4,5)
+		_photo(card,id,Rect2(12,12,352,198))
+		txt(card,NAMES[id],Rect2(36,214,304,58),27,TYPE,true)
 		var record=journal.get_value(id,"progress",{})
-		if not record.is_empty():
-			var done=record.get("phase","")=="done"
-			var dot=slab(card,Rect2(429,281,42,42),ACCENT if done else TYPE,INVISIBLE,21)
+		var started=preferences.p.started if id=="Cabin" else not record.is_empty()
+		if started:
+			var done=preferences.p.finished if id=="Cabin" else record.get("phase","")=="done"
+			var dot=slab(card,Rect2(318,222,42,42),ACCENT if done else TYPE,INVISIBLE,21)
 			glyph(dot,"check" if done else "return",Rect2(8,8,26,26),MILK)
 		_accent(b,card)
 		i+=1
-	var cabin=hotspot(page,Rect2(648,794,368,92),_cabin,"Cabin","travel")
-	var bar=slab(cabin,Rect2(0,0,368,92),INK,INVISIBLE,46,3)
-	glyph(bar,"moon",Rect2(40,23,46,46),CREAM)
-	txt(bar,"침대 열차",Rect2(94,0,180,90),29,MILK,true)
-	glyph(bar,"check" if preferences.p.finished else "chevron",Rect2(295,29,34,34),CREAM)
-	_accent(cabin,bar)
 	appear(page,6,.16)
 
 func _cabin():

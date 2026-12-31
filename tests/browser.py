@@ -13,6 +13,7 @@ arg.add_argument("--desktop", action="store_true")
 route = arg.add_mutually_exclusive_group()
 route.add_argument("--rooms", action="store_true")
 route.add_argument("--sewing", action="store_true")
+route.add_argument("--cinema", action="store_true")
 arg.add_argument("--chromium", default="/usr/bin/chromium")
 opt = arg.parse_args()
 opt.output.mkdir(parents=True, exist_ok=True)
@@ -83,8 +84,79 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
 
     load()
     shot("00-stages")
+    if opt.cinema:
+        # The three street portraits stamp the magazine in any order.
+        tap(232,270,1200)
+        tap(112,681)
+        shot("cinema-01-magazine")
+        for x,y in ((200,279),(657,841),(933,869)):
+            tap(1588,74)
+            tap(x,y)
+        shot("cinema-02-coupon")
+
+        def select_first():
+            tap(86,845)
+            tap(249,840)
+
+        # Take the coupon, exchange it at the cart and bring the popcorn
+        # to the bulb at the window. The bulb fits the projector socket.
+        tap(832,700,1150)
+        select_first()
+        tap(1465,306,1500)
+        tap(1016,442,1150)
+        select_first()
+        tap(921,560,1900)
+        shot("cinema-03-window")
+        tap(1588,74)
+        tap(1261,215)
+        select_first()
+        tap(744,400,1150)
+        tap(1588,74)
+
+        # Turn the three brass rings and mount the recovered crank.
+        tap(419,616)
+        for x in (821,821,821,975,1075):
+            tap(x,464)
+        tap(1075,464,2150)
+        shot("cinema-04-crank")
+        tap(821,464,1150)
+        select_first()
+        tap(1261,215,1600)
+        tap(1076,371,4600)
+        shot("cinema-05-night")
+        tap(819,137)
+        shot("cinema-06-strip")
+        for a,b in ((0,3),(1,4),(2,3)):
+            tap(272+280*a,470)
+            tap(272+280*b,470,3400 if a==2 else 950)
+        shot("cinema-07-screening")
+
+        # The town stays live after the final splice.
+        tap(1158,591)
+        tap(786,610,1150)
+        select_first()
+        tap(1547,779,1400)
+        shot("cinema-08-encore")
+
+        def color(name,x,y,r=7):
+            img=Image.open(opt.output/("cinema-"+name+".png")).convert("RGB")
+            return ImageStat.Stat(img.crop((*point(x-r,y-r),*point(x+r,y+r)))).mean
+
+        for x in (601,946,1291):
+            r,g,b=color("02-coupon",x,526)
+            assert r>g*1.5 and r>b*1.5, ("Missing stamp",x)
+        r,g,b=color("05-night",305,68)
+        assert b>r+40 and g<150, "Night projection did not start"
+        assert min(color("07-screening",162,53))>175, "Missing completion check"
+        r,g,b=color("08-encore",1280,98)
+        assert r>215 and g>175, "Missing moon on the bonus postcard"
+        assert requests == [url], requests
+        assert not errors, errors
+        ctx.close()
+        browser.close()
+        raise SystemExit(0)
     if opt.sewing:
-        tap(832,590,1100)
+        tap(1032,590,1100)
         tap(1433,833,1600)
         tap(86,845)
         tap(249,840)
@@ -104,7 +176,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         tap(832,430)
         shot("one")
         load()
-        tap(832,590,1100)
+        tap(1032,590,1100)
         tap(806,688,800)
         shot("restored")
         tap(second,462,1000)
@@ -133,8 +205,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
     if opt.rooms:
         # Solve the barber shop, first restarting the browser with a stocked bag.
         if opt.desktop:
-            hover(832,220,"hover-room",True)
-        tap(832,220,1200)
+            hover(1032,220,"hover-room",True)
+        tap(1032,220,1200)
         if opt.desktop:
             hover(719,509,"hover-cup",False)
             tap(719,509)
@@ -157,7 +229,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         tap(86,845)
         shot("room-01-bag")
         load()
-        tap(832,220,1200)
+        tap(1032,220,1200)
         tap(86,845)
         shot("room-02-resume")
         tap(249 if opt.desktop else 407,840)
@@ -208,14 +280,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         r,g,b=sample(frame("room-05-finished"),1370,713)
         assert min(r,g,b)>170, "Missing completion card"
         gallery=frame("room-06-gallery")
-        r,g,b=sample(gallery,1039,355,9)
+        r,g,b=sample(gallery,1183,411,9)
         assert r>g*1.35 and r>b*1.35, "Missing saved completion seal"
         assert requests == [url, url], requests
         assert not errors, errors
         ctx.close()
         browser.close()
         raise SystemExit(0)
-    tap(832,840,1100)
+    tap(1432,590,1100)
     shot("01-room")
     tap(75, 71)
     shot("02-menu")
@@ -232,7 +304,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
     shot("05-collapsed")
     # Capture the inventory after reloading the same document.
     load()
-    tap(832,840,1100)
+    tap(1432,590,1100)
     tap(86, 845)
     shot("06-resume")
     tap(86, 845)

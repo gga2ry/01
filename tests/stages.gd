@@ -53,7 +53,7 @@ func _check_art():
 			panel.require(bounds.encloses(a.region) and Vector2(size)==a.region.size and clear and mask.get_true_bit_count()>0,
 				room+" cutout "+id)
 			count+=1
-	panel.require(count==22,"All 22 room-specific cutouts")
+	panel.require(count==27,"All 27 room-specific cutouts")
 
 func _check_save():
 	await _select("B")
@@ -107,7 +107,7 @@ func _run():
 	var felt = Felt.new()
 	suite = [panel,coast,paper,felt]
 	await _load()
-	panel.require(game.page.find_children("*","Button",true,false).size()==7 and game.page.has_node("Cabin"),"Six rooms and cabin")
+	panel.require(game.page.find_children("*","Button",true,false).size()==8 and game.page.has_node("Cabin") and game.page.has_node("G"),"Seven rooms and cabin")
 	game.start("AB")
 	game.start("ABCDEF")
 	panel.require(not game.room,"Retired routes cannot start")
