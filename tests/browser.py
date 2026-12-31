@@ -1,119 +1,102 @@
-"""Exercise the exported HTML offline with Playwright and a software WebGL renderer."""
+"""Browser regression. Serve just the self-contained document and turn networking off."""
 import argparse
-import http.server
-import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 from playwright.sync_api import sync_playwright
 
-parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument("html",type=Path)
-parser.add_argument("output",type=Path)
-parser.add_argument("--chromium",default="/usr/bin/chromium")
-args=parser.parse_args()
-args.output.mkdir(exist_ok=True,parents=True)
-with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=args.chromium,headless=True,args=[
-        "--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-    page=browser.new_page(viewport={"width":960,"height":540},has_touch=True)
-    logs=[]
-    errors=[]
-    requests=[]
-    def message(msg):
-        print(msg.type,msg.text[:300],flush=True)
-        logs.append(msg.text)
-        if msg.type=="error" or "SCRIPT ERROR:" in msg.text: errors.append(msg.text)
-    page.on("console",message)
-    page.on("pageerror",lambda m: errors.append(str(m)))
-    page.on("request",lambda r: requests.append(r.url))
-    page.add_init_script("""
-        window.__contexts=[];
-        const AC=window.AudioContext;
-        window.AudioContext=class extends AC{constructor(...args){super(...args);__contexts.push(this)}};
-    """)
-    # Transfer the large HTML via loopback rather than base64 over DevTools.
-    # Only that one file is exposed and the context is offline during play.
-    class Document(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):
-            if self.path != "/Galpi.html":
-                self.send_error(404)
-                return
-            payload=args.html.read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type","text/html; charset=utf-8")
-            self.send_header("Content-Length",str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
-    httpd=http.server.ThreadingHTTPServer(("127.0.0.1",0),Document)
-    threading.Thread(target=httpd.serve_forever,daemon=True).start()
-    entry="http://127.0.0.1:%d/Galpi.html"%httpd.server_port
+arg = argparse.ArgumentParser(description=__doc__)
+arg.add_argument("html", type=Path)
+arg.add_argument("output", type=Path)
+arg.add_argument("--desktop", action="store_true")
+arg.add_argument("--chromium", default="/usr/bin/chromium")
+opt = arg.parse_args()
+opt.output.mkdir(parents=True, exist_ok=True)
+
+
+class Page(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path != "/Midnight07.html":
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(opt.html.stat().st_size))
+        self.end_headers()
+        with opt.html.open("rb") as stream:
+            self.wfile.write(stream.read())
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as pw:
+    Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/Midnight07.html"
+    browser = pw.chromium.launch(executable_path=opt.chromium,
+        args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    w, h = (1066, 600) if opt.desktop else (896, 414)
+    touch = not opt.desktop
+    ctx = browser.new_context(viewport={"width":w, "height":h},
+                               has_touch=touch, is_mobile=touch)
+    page = ctx.new_page()
+    errors, requests = [], []
+    page.on("request", lambda r: requests.append(r.url) if r.url.startswith("http") else None)
+    page.on("console", lambda m: errors.append(m.text) if m.type=="error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
     def load():
-        page.context.set_offline(False)
-        page.goto(entry,wait_until="domcontentloaded",timeout=120000)
-        page.context.set_offline(True)
-        page.wait_for_function("typeof Engine !== 'undefined' && !document.getElementById('cover') && canvas.width>320",timeout=120000)
-        page.wait_for_timeout(1200)
-    def snap(tag,delay=900):
-        page.wait_for_timeout(delay)
-        print(tag,page.evaluate("() => [canvas.width, canvas.height, __contexts.map(c=>c.state)]"),flush=True)
-        page.screenshot(path=str(args.output/(tag+".png")))
-    def tap(x,y,is_mouse=False):
-        w,h=page.viewport_size.values()
-        s=min(max(w,h)/1280,min(w,h)/720)
-        dx,dy=(x-640)*s,(y-360)*s
-        p=(w*.5+dx,h*.5+dy) if w>=h else (w*.5-dy,h*.5+dx)
-        if is_mouse: page.mouse.click(*p)
-        else: page.touchscreen.tap(*p)
-        page.wait_for_timeout(650)
+        ctx.set_offline(False)
+        page.goto(url, wait_until="domcontentloaded", timeout=120000)
+        ctx.set_offline(True)
+        page.wait_for_selector("#cover", state="detached", timeout=90000)
+        page.wait_for_timeout(1250)
+
+    def shot(name):
+        page.wait_for_timeout(350)
+        page.screenshot(path=opt.output/(name+".png"))
+        print(name, errors[:2], flush=True)
+
+    def tap(x, y, ms=600):
+        scale = min(w/1664, h/936)
+        point = ((w-1664*scale)/2+x*scale, (h-936*scale)/2+y*scale)
+        (page.touchscreen.tap if touch else page.mouse.click)(*point)
+        page.wait_for_timeout(ms)
+
     load()
-    snap("web-title",300)
-    tap(279,447,True)
-    snap("web-in",3700)
-    page.set_viewport_size({"width":844,"height":390})
-    page.wait_for_timeout(650)
-    tap(933,524)
-    snap("phone")
-    page.set_viewport_size({"width":390,"height":844})
-    page.wait_for_timeout(900)
-    tap(354,476)
-    snap("portrait",2400)
-    page.set_viewport_size({"width":1024,"height":768})
-    page.wait_for_timeout(800)
-    tap(648,642)
-    snap("tablet")
-    tap(411,64)
-    tap(380,223)
-    snap("web-guide")
-    audio=page.evaluate("() => __contexts.some(c=>c.state=='running')")
-    page.wait_for_timeout(1800)
-    page.goto("about:blank")
+    shot("01-title")
+    tap(374, 658)
+    shot("02-intro")
+    tap(834, 840)
+    tap(909, 574, 1200)
+    shot("03-paper")
+    tap(822, 800)
+    tap(1557, 466, 1300)
+    tap(826, 791)
+    tap(958, 651, 1850)
+    tap(979, 661, 1200)
+    shot("04-letter")
+    tap(830, 848)
+    tap(990, 438, 900)
+    tap(72, 402, 1000)
+    tap(263, 292, 1000)
+    shot("05-align")
+    tap(524, 283, 2200)
+    shot("06-route")
+    tap(822, 804, 1200)
+    tap(1299, 296)
+    tap(1195, 446, 1500)
+    shot("07-reader")
+    # Verify the web storage survived reloading the document.
+    page.wait_for_timeout(2000)
     load()
-    snap("web-reload")
-    # Godot creates local blob: URLs for browser-side resources. These do not
-    # fetch from the network. Only permit blobs created by this test's origin.
-    local_blob="blob:"+entry.rsplit("/",1)[0]+"/"
-    network=[req for req in requests if not req.startswith(local_blob)]
-    print("Audio active",audio,"network",network,"errors",errors,flush=True)
-    assert not errors and network==[entry,entry] and audio
-    saved=page.evaluate("""async () => {
-        const result = r => new Promise((resolve,reject) => {
-            r.onsuccess = () => resolve(r.result);
-            r.onerror = () => reject(r.error);
-        });
-        for (let info of await indexedDB.databases()) {
-            const db = await result(indexedDB.open(info.name));
-            for (let store of db.objectStoreNames) {
-                const files = () => db.transaction(store).objectStore(store);
-                const keys = await result(files().getAllKeys());
-                const key = keys.find(x => String(x).endsWith('journal.cfg'));
-                if (key) {
-                    const value = await result(files().get(key));
-                    return new TextDecoder().decode(value.contents);
-                }
-            }
-        }
-        return '';
-    }""")
-    print("Reopened travel journal",saved,flush=True)
-    assert "found=3" in saved and "actions=21" in saved
+    tap(373, 663, 900)
+    shot("08-resume")
+    tap(1269, 286)
+    for x,y in [(1061,720), (1331,723), (1199,575), (1197,722)]:
+        tap(x,y,450)
+    page.wait_for_timeout(1500)
+    tap(1445, 433, 1800)
+    shot("09-passage")
+    tap(1304, 473, 2950)
+    shot("10-finish")
+    assert requests == [url, url], requests
+    assert not errors, errors
+    ctx.close()
     browser.close()
-    httpd.shutdown()

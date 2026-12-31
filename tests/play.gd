@@ -48,7 +48,12 @@ func tap(x:int,y:int,delay:=.11):
 	await wait_for(delay)
 
 func load_game():
-	game=load("res://main.tscn").instantiate()
+	var start_scene=ProjectSettings.get_setting("application/run/main_scene")
+	if start_scene!="res://main.tscn":
+		printerr("Wrong project startup scene: ",start_scene)
+		quit(1)
+		return
+	game=load(start_scene).instantiate()
 	root.add_child(game)
 	await wait_for(.4)
 
