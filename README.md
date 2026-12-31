@@ -17,7 +17,9 @@ Godot 4.7.2에서 저장소 최상위 [project.godot](project.godot)을 열고 F
 | C+D | 인형극장 · 종이 콜라주 | 사진관 · 펜화와 빨간색 |
 | E+F | 재봉실 · 양모 펠트 | 여름방학 과학실 · 셀 애니메이션 배경화 |
 
-- 클릭하거나 터치해 조사합니다. 왼쪽 아래 가방을 눌러 물건을 고르고, 사용할 곳을 누릅니다. 물건을 다시 누르면 선택이 풀립니다. 가방에서 물건 두 개를 연달아 눌러 조합할 수 있습니다. 돋보기로는 선택한 물건을 크게 봅니다.
+- 마우스를 올리면 조사할 곳에 돋보기, 집을 물건에 손바닥, 조작할 곳에 손가락, 이동할 곳에 화살표가 표시됩니다. 터치로도 같은 영역을 누를 수 있습니다.
+- 왼쪽 아래 가방의 숫자는 보유한 물건 수입니다. 물건을 고르면 가방이 접히고 버튼 안에 선택한 물건이 보입니다. 마우스 옆에도 같은 물건이 표시됩니다. 빈 곳이나 다른 물건을 잘못 눌러도 선택은 유지됩니다.
+- 가방을 다시 열고 같은 물건을 누르면 선택을 취소합니다. 돋보기를 누르면 자세히 보고, 다른 물건을 누르면 조합을 시도합니다. 조합할 수 없으면 새 물건으로 선택이 바뀝니다.
 - 연결된 방에서는 오른쪽 아래의 작은 그림이나 Tab 키로 짝이 되는 방을 방문합니다. 세탁기의 시곗바늘은 좌우 버튼, 직접 터치, 드래그, 휠로 돌릴 수 있습니다.
 - 왼쪽 위 메뉴에서 네모 네 개 아이콘을 눌러 선택 화면으로 돌아갑니다. 다시 시작은 확인 후 현재 선택한 진행 기록만 지웁니다. 여섯 방 연속 플레이를 초기화하면 A부터 다시 시작합니다.
 - Esc 또는 우클릭으로 선택을 취소하거나 화면을 닫습니다. M은 음소거, F11은 전체 화면입니다.
@@ -43,6 +45,7 @@ godot --headless --export-release Linux build/Stages.x86_64
 
 - `rooms/stages.tscn`에서 시작합니다. `gallery.gd`가 선택 화면을, `journey.gd`가 소지품, 진행 저장, 방 전환, 연결 장면을 맡습니다. `coast.gd`, `theatre.gd`, `summer.gd`는 각 쌍의 조작과 퍼즐을 담당합니다.
 - `rooms/art/A.png`부터 `F.png`까지는 원본입니다. 클로즈업은 원화에서 해당 영역을 잘라 보여 줍니다. 교체용 배경, `objects.png`의 소품, 연결 장면과 마지막 삽화는 별도 이미지입니다. 상호작용은 화면 1664×936, 원화는 1672×941 기준입니다.
+- `interface.gd`의 버튼 윤곽을 클릭과 커서 판정에 함께 씁니다. `pointer.gd`가 `rooms/art/pointers.png`에서 커서를 골라 표시합니다. `clockwork.png`의 시계판, 바늘 세 개, 중심 핀은 각각 분리해 벽시계와 세탁기에 함께 사용합니다.
 - 기존 객실은 `main.tscn`, `main.gd`, `room.gd`, `progress.gd`에 남아 있습니다. `art/manifest.json`에 점등과 소등 레이어의 위치와 순서가 있습니다. 이전 빵집 프로젝트는 별도 폴더 `postcards/`에 보관합니다.
 - 한국어 표시 문구를 변경하면 Linux에서 fonts-noto-cjk와 fonttools를 이용해 `bash tools/fonts.sh`를 실행한 후 다시 임포트합니다. Godot과 Noto CJK 라이선스는 GODOT-LICENSE.txt와 fonts/Noto-LICENSE.txt에 있습니다.
 
@@ -54,5 +57,7 @@ godot --headless --export-release Linux build/Stages.x86_64
 XDG_DATA_HOME="$PWD/build/stages-test" godot --headless --fixed-fps 60 --script res://tests/stages.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/night-test" godot --headless --fixed-fps 60 --script res://tests/play.gd -- --test-save
 python3 tests/browser.py build/Stages.html build/touch --linked
+python3 tests/browser.py build/Stages.html build/pointers --desktop --linked
 python3 tests/browser.py build/Stages.html build/cabin --desktop
+python3 tests/browser.py build/Stages.html build/cabin-touch
 ~~~

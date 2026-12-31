@@ -8,12 +8,42 @@ const CUE = [1,4,3]
 const POSES = ["","balloon","hat"]
 const PRINTS = [Rect2(508,76,122,194),Rect2(654,76,126,194),Rect2(804,76,122,194)]
 const PLATE = Rect2(374,151,345,548)
-const SHUTTER = Rect2(871,401,357,274)
+const SHUTTER = Rect2(890,390,321,246)
+const CAMERA = [316,449,355,308,395,290,455,278,473,299,499,299,500,320,
+	594,353,596,344,652,339,654,381,665,390,704,387,710,416,705,445,
+	663,445,654,459,654,510,674,514,674,530,652,531,652,542,583,544,
+	581,556,551,557,543,580,316,580]
+const CAMERA_REGION = Rect2(316,268,407,312)
+const RIG_REGION = Rect2(1200,77,277,704)
+const RIG_VIEW = Rect2(682,68,300,762)
+const CRANK = [1219,731,1222,594,1230,575,1251,555,1287,545,1316,551,
+	1340,565,1354,582,1359,600,1392,603,1392,649,1404,677,1463,679,
+	1470,685,1467,703,1410,700,1407,692,1393,688,1393,731,1399,737,
+	1399,756,1238,763,1215,748]
 
 var lamp_masks := []
 var star_masks := []
 var spool_wheel:Control
 var shade_shader:Shader
+var edge_shader:Shader
+
+# Map the same painted outline into the room and its enlarged puzzle view.
+func _outline(id:String, points:Array, kind:String, source:=Rect2(0,0,1672,941), view:=Rect2(0,0,1664,936)):
+	var mapped=[]
+	for i in range(0, points.size(), 2):
+		var pixel=Vector2(points[i],points[i+1])
+		var p=view.position+(pixel-source.position)*view.size/source.size
+		mapped.append(p.x)
+		mapped.append(p.y)
+	g.shape(id,mapped,kind)
+
+func _circle(id:String, center:Vector2, radius:float, kind:String):
+	var points=[]
+	for i in 24:
+		var p=center+Vector2.from_angle(i*TAU/24.0)*radius
+		points.append(p.x)
+		points.append(p.y)
+	return g.shape(id,points,kind)
 
 func paint():
 	if g.room=="C":
@@ -24,19 +54,22 @@ func paint():
 func detail(id:String):
 	match id:
 		"rig":
-			g.crop("C",Rect2(1200,77,277,704),Rect2(682,68,300,762))
+			g.crop("C",RIG_REGION,RIG_VIEW)
 			g.item("spool",Rect2(734,575,119,90)).modulate.a=.42
-			g.spot("rig",Rect2(682,68,300,762))
+			_outline("crank",CRANK,"action",RIG_REGION,RIG_VIEW)
 		"fox":
 			g.crop("C",Rect2(470,128,523,405),Rect2(387,63,889,688))
-			if v("c_moon"): g.item("paper_moon",Rect2(824,189,232,232))
-			g.spot("moon",Rect2(783,159,310,299))
+			if v("c_moon"):
+				g.item("paper_moon",Rect2(833,198,214,214))
+			else:
+				_circle("moon",Vector2(940,305),102,"action")
 			if g.has_item("pass"):
 				g.item("pass",Rect2(531,525,228,152)).modulate.a=.56
-				g.spot("fox",Rect2(420,312,418,383))
-			if g.linked and v("c_done") and not v("c_picked"):
-				g.item("balloon",Rect2(437,128,283,388))
-				g.spot("prop",Rect2(437,128,283,388))
+				g.spot("fox",Rect2(538,538,214,126))
+		"prints":
+			g.crop("D",Rect2(485,36,460,253),Rect2(372,146,920,506))
+			if not g.linked and not g.has_item("balloon") and v("d_slide","")!="balloon" and v("d_count",0)<2:
+				g.spot("balloon_print",Rect2(710,226,252,388))
 		"camera":
 			_viewfinder()
 
@@ -74,14 +107,37 @@ void fragment() {
 	panel.material=mask
 	return panel
 
-# Both alternate paintings are registered to the original 1672 × 941 canvas.
-# Only reveal the areas vacated by props. The rest keeps the original ink.
+# Feather the outer margins where the two paintings differ in paper grain.
+# Measure in local pixels as AtlasTexture UVs still refer to the full room.
 func _plate(id:String, rect:Rect2):
-	g.crop(id,rect,Rect2(rect.position/SOURCE_SCALE,rect.size/SOURCE_SCALE))
+	if edge_shader==null:
+		edge_shader=Shader.new()
+		edge_shader.code="""
+shader_type canvas_item;
+uniform vec2 extent;
+varying vec2 local;
+void vertex() {
+	local = VERTEX;
+}
+void fragment() {
+	vec2 edge = min(local, extent-local);
+	COLOR.a *= smoothstep(0.0, 13.0, min(edge.x, edge.y));
+}
+"""
+	var plate=g.crop(id,rect,Rect2(rect.position/SOURCE_SCALE,rect.size/SOURCE_SCALE))
+	var mask=ShaderMaterial.new()
+	mask.shader=edge_shader
+	mask.set_shader_parameter("extent",rect.size/SOURCE_SCALE)
+	plate.material=mask
 
 func _theatre():
 	if v("c_moon") or g.has_item("paper_moon"):
-		_plate("chest_empty",Rect2(74,577,151,140))
+		_plate("chest_empty",Rect2(74,577,160,140))
+	else:
+		# The paper clouds in front of the moon stay in the chest.
+		_outline("chest",[93,672,92,640,102,619,120,604,141,596,161,596,
+			184,604,203,622,214,643,215,663,197,683,191,696,184,678,
+			167,673,155,676,142,661,127,656,109,661,98,681],"take")
 	lamp_masks.clear()
 	star_masks.clear()
 	var ready=v("c_moon") and v("c_reel")
@@ -90,52 +146,70 @@ func _theatre():
 		var dimmer=_shade(BULBS[i],Vector2(74,61),.76)
 		dimmer.modulate.a=1.0 if ready and not i in CUE.slice(0,steps) and not v("c_done") else 0.0
 		lamp_masks.append(dimmer)
-		g.spot("lamp"+str(i),Rect2(BULBS[i]/SOURCE_SCALE-Vector2(64,60),Vector2(128,120)))
+		if v("c_cued") and not v("c_done"):
+			_circle("lamp"+str(i),BULBS[i]/SOURCE_SCALE,27,"action")
 	for i in STARS.size():
 		var star=_shade(STARS[i],Vector2(73,68),.65)
 		star.modulate.a=1.0 if ready and i>=steps and not v("c_done") else 0.0
 		star_masks.append(star)
 	if v("c_moon"):
-		g.item("paper_moon",Rect2(722,201,139,139))
-	if g.has_item("pass") and v("c_moon") and v("c_reel"):
-		g.item("pass",Rect2(1239,640,111,72)).modulate.a=.65
+		g.item("paper_moon",Rect2(729,207,126,126))
+	else:
+		_circle("moon",Vector2(792,270),60,"inspect")
+	if g.has_item("pass"):
+		_outline("fox",[535,409,569,387,596,387,624,412,638,403,666,396,681,377,
+			662,377,670,363,644,345,663,343,660,329,687,335,707,327,722,312,
+			726,335,708,373,729,361,751,334,760,341,731,385,710,399,696,429,
+			698,462,708,474,687,474,679,433,657,437,645,455,655,474,632,476,
+			626,461,618,475,607,477,611,451,624,432,593,442,568,434,550,411],"inspect")
 	if v("c_reel"):
 		spool_wheel=g.item("spool",Rect2(1248,545,92,71))
 		spool_wheel.pivot_offset=spool_wheel.size/2
-	elif not g.linked and not g.has_item("spool"):
-		g.item("spool",Rect2(1452,166,84,67))
-		g.spot("reel",Rect2(1435,127,126,125))
-	g.spot("chest",Rect2(20,530,300,236))
-	g.spot("moon",Rect2(704,178,167,161))
-	g.spot("fox",Rect2(516,319,210,173))
-	g.spot("rig",Rect2(1206,70,230,470))
-	g.spot("crank",Rect2(1206,540,267,219))
-	g.spot("latch",Rect2(1500,315,163,432))
+	else:
+		if not g.linked and not g.has_item("spool"):
+			g.item("spool",Rect2(1452,166,84,67))
+			g.shape("reel",[1469,170,1494,166,1519,170,1519,179,1514,184,
+				1514,215,1520,220,1516,229,1494,233,1471,229,1468,220,
+				1474,215,1474,184,1469,179],"take")
+		_circle("rig",Vector2(1285,142),42,"inspect")
+		_circle("rig",Vector2(1392,142),34,"inspect")
+		_circle("rig",Vector2(1346,285),29,"inspect")
+		g.spot("rig",Rect2(1312,454,37,72),"inspect")
+		g.spot("rig",Rect2(1352,480,38,67),"inspect")
+	if not v("c_done"):
+		_outline("crank",CRANK,"action" if v("c_reel") else "inspect")
+	if g.linked or v("c_done"):
+		_outline("latch",[1524,321,1640,314,1643,760,1524,734],"travel")
+	else:
+		g.spot("latch",Rect2(1573,490,69,39))
 	if v("c_done"):
 		if g.linked and not v("c_picked"):
 			var balloon=g.item("balloon",Rect2(496,165,166,228))
 			balloon.pivot_offset=Vector2(83,228)
+			var target=_circle("prop",Vector2(579,238),67,"take")
+			target.pivot_offset=balloon.position+balloon.pivot_offset-target.position
 			var float_in_air=balloon.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-			float_in_air.tween_property(balloon,"rotation",.048,1.75)
-			float_in_air.tween_property(balloon,"rotation",-.048,1.75)
-			g.spot("prop",Rect2(490,148,193,245))
+			for angle in [.048,-.048]:
+				float_in_air.tween_property(balloon,"rotation",angle,1.75)
+				float_in_air.parallel().tween_property(target,"rotation",angle,1.75)
 		elif not g.linked and g.phase=="play":
 			g.glyph(g.canvas,"unlocked",Rect2(1548,399,72,72),g.CREAM)
 
 func _play(id:String):
+	if id=="latch" and g.linked:
+		g.travel()
+		return
 	if g.sel:
-		if g.sel=="pass" and id in ["fox","moon","rig","crank","latch"]:
-			var target=Vector2(640,545) if g.detail=="fox" else Vector2(645,402)
-			if id in ["rig","crank"]: target=Vector2(1294,677) if not g.detail else Vector2(810,612)
-			await g.use_item(target)
+		if g.sel=="pass" and id=="fox":
+			await g.use_item(Vector2(645,601) if g.detail=="fox" else Vector2(645,402))
 			g.fx("paper")
 			g.open("")
-		elif g.sel=="paper_moon" and id in ["moon","fox"] and not v("c_moon"):
+		elif g.sel=="paper_moon" and id=="moon" and not v("c_moon"):
 			await g.use_item(Vector2(940,305) if g.detail=="fox" else Vector2(792,270))
 			g.state.c_moon=true
 			g.fx("paper")
 			g.open("")
-		elif g.sel=="spool" and id in ["rig","crank"] and not v("c_reel"):
+		elif g.sel=="spool" and id=="crank" and not v("c_reel"):
 			await g.use_item(Vector2(793,620) if g.detail=="rig" else Vector2(1294,580))
 			g.state.c_reel=true
 			g.fx("key")
@@ -144,31 +218,24 @@ func _play(id:String):
 			g.no()
 		return
 	match id:
-		"chest":
-			if not v("c_moon") and not g.has_item("paper_moon"):
-				g.give("paper_moon",Vector2(157,641))
-			else:
-				g.zoom("chest_empty",Rect2(10,517,360,360))
+		"chest": g.give("paper_moon",Vector2(157,641))
 		"reel": g.give("spool",Vector2(1494,181))
 		"moon","fox":
-			if g.detail=="fox": g.open("")
+			if g.detail=="fox": g.no()
 			else: g.open("fox")
 		"rig","crank":
 			if not v("c_reel"):
 				if g.detail=="rig": g.no()
 				else: g.open("rig")
 			elif not v("c_moon") or g.has_item("pass"):
-				g.open("fox")
-			elif v("c_done"):
-				g.fx("click")
+				g.no()
 			else:
 				await _cue()
 		"prop":
 			g.state.c_picked=true
 			g.give("balloon",Vector2(581,253))
 		"latch":
-			if g.linked: g.travel()
-			elif v("c_done"): g.win()
+			if v("c_done"): g.win()
 			else: g.no()
 		_:
 			if id.begins_with("lamp"): await _lamp(id.trim_prefix("lamp").to_int())
@@ -219,53 +286,63 @@ func _lamp(index:int):
 
 func _studio():
 	if v("d_thread"):
-		_plate("studio_empty",Rect2(990,754,476,168))
+		_plate("studio_empty",Rect2(990,743,478,179))
+	else:
+		_outline("thread",[1335,833,1342,815,1353,806,1363,806,1371,814,1415,819,
+			1425,825,1429,845,1420,866,1408,876,1398,875,1390,866,1342,857,1336,850],"take")
 	if v("d_hat"):
-		_plate("studio_empty",Rect2(1005,476,171,147))
-	g.spot("prints",Rect2(478,35,467,240))
-	g.spot("sit",Rect2(960,342,280,415))
-	g.spot("thread",Rect2(1255,771,241,145))
-	g.spot("camera",Rect2(307,273,413,500))
-	g.spot("bath",Rect2(5,384,246,133))
-	g.spot("door",Rect2(1440,121,224,581))
+		_plate("studio_empty",Rect2(1000,476,185,139))
+	else:
+		_outline("sit",[1016,583,1019,575,1032,571,1043,571,1042,534,1036,507,
+			1048,502,1107,499,1143,502,1137,536,1138,571,1157,573,
+			1165,581,1156,591,1133,597,1043,598,1022,593],"take")
+	if v("d_count",0)<3:
+		# The red thread leads to just the centre print. Gaps are bare wall.
+		for i in PRINTS.size():
+			var photo:Rect2=PRINTS[i]
+			g.spot("balloon_print" if i==1 else "prints",
+				Rect2(photo.position/SOURCE_SCALE,photo.size/SOURCE_SCALE),"inspect")
+		_outline("camera",CAMERA,"inspect")
+	g.spot("door",Rect2(1473,95,191,588),"travel" if g.has_item("key") else "action")
 	if g.phase!="play": return
 	for i in int(v("d_count",0)):
 		g.glyph(g.canvas,"check",Rect2(PRINTS[i].get_center().x-20,280,40,40),Color("#99261d"))
 	if v("d_count",0)==3 and not g.has_item("key"):
 		g.item("key",Rect2(21,418,140,47))
+		g.shape("bath",[22,446,44,433,64,431,74,420,84,420,98,432,161,433,
+			161,445,155,456,139,456,137,446,99,447,87,459,74,460,
+			64,450,52,451,40,464,25,456],"take")
 
 func _shoot(id:String):
+	if g.sel:
+		if id=="plate" and g.sel in ["hat","balloon"]:
+			await _change_slide()
+		elif id=="balloon_print" and not g.linked and g.sel=="spool":
+			var target=Vector2(838,300) if g.detail=="prints" else Vector2(715,125)
+			await g.use_item(target)
+			if g.detail: g.open("")
+			g.give("balloon",target)
+		elif id=="door" and g.sel=="key" and v("d_count",0)==3:
+			await g.use_item(Vector2(1500,431))
+			g.win()
+		else:
+			g.no()
+		return
 	match id:
-		"camera":
-			if v("d_count",0)==3: g.zoom("D",Rect2(485,36,460,253))
-			else: g.open("camera")
+		"camera": g.open("camera")
 		"plate": await _change_slide()
 		"expose": await _expose()
-		"prints":
-			if not g.linked and g.sel=="spool":
-				await g.use_item(Vector2(715,125))
-				g.give("balloon",Vector2(715,125))
-			elif not g.sel: g.zoom("D",Rect2(485,36,460,253))
+		"prints","balloon_print":
+			if not g.detail: g.open("prints")
 			else: g.no()
 		"sit":
-			if not g.sel and not v("d_hat"):
-				g.state.d_hat=true
-				g.give("hat",Vector2(1083,535))
-			elif not g.sel: g.zoom("studio_empty",Rect2(939,326,339,425))
-			else: g.no()
+			g.state.d_hat=true
+			g.give("hat",Vector2(1083,535))
 		"thread":
-			if g.sel or v("d_thread"): g.no()
-			else:
-				g.state.d_thread=true
-				g.give("spool",Vector2(1377,837))
-		"bath":
-			if v("d_count",0)==3 and not g.has_item("key"): g.give("key",Vector2(92,444))
-			else: g.zoom("D",Rect2(0,325,318,216))
-		"door":
-			if g.sel=="key" and v("d_count",0)==3:
-				await g.use_item(Vector2(1500,431))
-				g.win()
-			else: g.no()
+			g.state.d_thread=true
+			g.give("spool",Vector2(1377,837))
+		"bath": g.give("key",Vector2(92,444))
+		"door": g.no()
 
 func _viewfinder():
 	var ink=Color("#241e1b")
@@ -274,7 +351,7 @@ func _viewfinder():
 	g.slab(panel,Rect2(48,46,389,588),Color("#0f0c0b"),trim,7)
 	var pose=POSES.find(v("d_slide",""))
 	g.crop("D",PRINTS[pose],PLATE)
-	g.spot("plate",PLATE)
+	g.spot("plate",PLATE,"take" if pose else "action")
 	# The reference strip stays mounted while working on the removable slide.
 	g.crop("D",Rect2(491,54,450,229),Rect2(800,126,496,252))
 	for i in 3:
@@ -285,17 +362,15 @@ func _viewfinder():
 			var cursor=g.glyph(g.canvas,"chevron",Rect2(x-16,89,32,32),g.CREAM)
 			cursor.pivot_offset=Vector2(16,16)
 			cursor.rotation=PI/2.0
-	g.crop("D",Rect2(316,268,407,312),SHUTTER)
-	g.slab(g.canvas,Rect2(1006,628,88,88),ink,trim,44)
-	g.glyph(g.canvas,"photo",Rect2(1024,646,52,52))
-	g.spot("expose",SHUTTER.grow(35))
+	g.crop("D",CAMERA_REGION,SHUTTER)
+	_outline("expose",CAMERA,"action",CAMERA_REGION,SHUTTER)
+	g.slab(g.canvas,Rect2(1006,642,88,88),ink,trim,44)
+	g.glyph(g.canvas,"photo",Rect2(1024,660,52,52))
+	_circle("expose",Vector2(1050,686),44,"action")
 
 func _change_slide():
 	var slide:String=v("d_slide","")
 	if g.sel:
-		if g.sel not in ["hat","balloon"]:
-			g.no()
-			return
 		var placing:String=g.sel
 		await g.use_item(PLATE.get_center())
 		g.state.d_slide=placing
@@ -310,9 +385,6 @@ func _change_slide():
 func _expose():
 	var i=int(v("d_count",0))
 	if i>=3: return
-	if g.sel:
-		await _change_slide()
-		return
 	g.busy=true
 	g.fx("click")
 	var correct=v("d_slide","")==POSES[i]

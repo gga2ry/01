@@ -34,6 +34,10 @@ var dials=[0,0,0]
 var code=[]
 var readout:Control
 var machine:Control
+var curtains:Array[Button]=[]
+
+func cursor_item() -> String:
+	return selected if not busy and screen in ["room","machine"] else ""
 
 func _ready():
 	if not story.p.started: story.start()
@@ -83,7 +87,7 @@ func _wipe(where:String,shade:=0.0):
 	bag_ui=null
 	if shade>0:
 		slab(ui,FULL,Color(0.035,0.041,0.067,shade))
-		hotspot(ui,FULL,_dismiss).mouse_default_cursor_shape=CURSOR_ARROW
+		hotspot(ui,FULL,_dismiss,"","default")
 		coin(ui,"close",1588,74,_dismiss,90)
 
 func _input(e):
@@ -200,6 +204,11 @@ func _toggle_bag():
 	_bag()
 	if expanded: appear(bag_ui,8,.11)
 
+func _fold_bag():
+	if expanded:
+		expanded=false
+		_bag()
+
 func _bag():
 	if is_instance_valid(bag_ui):
 		bag_ui.hide()
@@ -208,24 +217,21 @@ func _bag():
 	held=null
 	var items=_items()
 	if not selected in items: selected=""
-	coin(bag_ui,"bag",BAG.x,BAG.y,_toggle_bag,106,expanded)
+	var bag=bag_button(bag_ui,_toggle_bag,items.size(),expanded,not expanded and not selected.is_empty())
 	if not expanded:
 		if selected:
-			held=slab(bag_ui,Rect2(159,797,142,96),Color("#181820ef"),Color("#ecd6ad"),16)
-			thumb(held,selected,Rect2(8,6,126,84))
-			glyph(held,"close",Rect2(114,-8,32,32))
-			hotspot(bag_ui,Rect2(158,779,157,124),_clear_selection)
+			held=thumb(bag,selected,Rect2(7,9,92,85))
 		_stage_tool()
 		return
 	var n=maxi(items.size(),3)
-	slab(bag_ui,Rect2(161,754,n*166+22,166),Color("#15151ef2"),INVISIBLE,25,5)
+	var tray=slab(bag_ui,Rect2(161,754,n*166+22,166),Color("#15151ef2"),INVISIBLE,25,5)
+	tray.mouse_filter=MOUSE_FILTER_STOP
 	for i in n:
 		var x=255+i*166
 		var cell=Rect2(x-76,770,152,134)
 		var active=i<items.size() and selected==items[i]
 		var slot=slab(bag_ui,cell,Color("#544235") if active else Color("#282932"),Color("#f3d5a1") if active else INVISIBLE,16)
 		if i>=items.size():
-			hotspot(bag_ui,cell,_clear_selection)
 			continue
 		thumb(slot,items[i],Rect2(4,11,144,112))
 		var b=hotspot(bag_ui,cell,_choose.bind(items[i]),items[i])
@@ -260,10 +266,11 @@ func _stage_tool():
 		tool.pivot_offset=Vector2(187,32)
 		prop(tool,"key",Rect2(1,6,224,72)).self_modulate=Color("#150c226e")
 		prop(tool,"key",Rect2(0,0,224,72))
-		hotspot(tool,Rect2(0,0,224,72),_touch.bind("drawer"),"UseKey")
-		target=Vector2(731,640)
-		angle=-.17
-		zoom=Vector2.ONE
+		shaped(tool,[0,42,47,21,72,17,89,0,105,0,127,18,224,18,224,60,184,60,184,45,
+			122,45,101,66,82,64,61,45,43,44,20,72,0,72],_touch.bind("drawer"),"UseKey","action")
+		target=Vector2(759,631)
+		angle=-.12
+		zoom=Vector2.ONE*.65
 	else:
 		# The lip sits inside the dark opening of the painted brass slot.
 		tool_mask=box(ui,Rect2(0,442,W,H-442))
@@ -298,6 +305,7 @@ func _choose(id:String):
 		return
 	_fx("key" if id=="key" else "paper",-6)
 	selected="" if selected==id else id
+	expanded=false
 	_bag()
 
 func _join():
@@ -351,35 +359,59 @@ func _room():
 	_wipe("room")
 	floor_key.visible=p.dropped and not p.key
 	floor_key.self_modulate=Color("#c4cdff") if p.dark else WHITE
-	hotspot(ui,FULL,_clear_selection).mouse_default_cursor_shape=CURSOR_ARROW
-	_spot("curtain",Rect2(0,116,122,500))
-	_spot("window",Rect2(122,100,346,389))
-	_spot("curtain",Rect2(469,139,108,347))
-	_spot("bed",Rect2(110,611,700,304))
-	_spot("bed",Rect2(529,486,291,125))
-	_spot("frame",Rect2(735,213,195,162))
-	_spot("case",Rect2(625,26,389,180))
-	_spot("lamp",Rect2(912,376,179,143))
-	_spot("book",Rect2(826,512,170,111))
-	_spot("tea",Rect2(997,520,120,103))
-	_spot("drawer",Rect2(835,624,280,175))
-	_spot("coat",Rect2(1490,196,174,561))
-	if floor_key.visible: _spot("key",Rect2(1450,761,214,165))
+	hotspot(ui,FULL,_fold_bag,"","default")
+	# Follow the painted edges in layer order. The bedding clue is on the
+	# pillow, not the quilt, and the curtains cover parts of the window.
+	_shape("window",[44,34,162,55,431,143,463,175,463,421,440,460,67,528,41,506])
+	curtains.clear()
+	curtains.append(_shape("curtain",[0,0,190,0,135,216,59,404,125,635,0,703]))
+	curtains.append(_shape("curtain",[475,118,579,166,548,391,568,536,530,545,475,524,509,393,483,280]))
+	_track_curtains()
+	_shape("bed",[506,573,572,468,614,459,694,470,800,462,852,474,815,550,813,609,754,582,545,573],"inspect")
+	_spot("frame",Rect2(765,230,184,128),"inspect")
+	_shape("case",[670,154,670,100,689,79,773,73,790,49,822,44,855,49,876,73,960,73,984,97,984,154],"inspect")
+	_shape("lamp",[916,440,971,353,996,340,1022,353,1074,440,1009,454,1009,515,1032,537,1024,562,
+		965,562,962,537,982,517,982,454,975,450,975,491,953,491,953,450])
+	_shape("book",[844,575,875,532,980,541,980,564,948,605,844,598],"inspect" if p.paper else "take")
+	if not p.paper: _shape("book",[882,574,935,582,916,617,865,610],"take")
+	_shape("tea",[1027,534,1055,529,1098,536,1101,556,1090,563,1099,577,1082,589,1035,589,1013,577,1017,564,1030,559],"inspect")
+	_spot("drawer",Rect2(863,628,221,57),"take" if p.drawer and not p.letter else "action")
+	_shape("coat",[1591,182,1612,192,1643,282,1664,454,1664,645,1635,723,1599,723,1596,761,
+		1531,757,1526,708,1505,694,1513,604,1490,583,1529,422,1514,373,1546,293,1529,277])
+	if floor_key.visible:
+		_shape("key",[1481,820,1550,797,1636,796,1640,848,1540,864,1486,873],"take")
 	if p.opened:
-		_spot("exit",Rect2(1132,69,345,719))
+		_spot("exit",Rect2(1132,69,337,714),"travel")
 	else:
-		_spot("machine",Rect2(1185,204,216,240))
-		_spot("handle",Rect2(1404,279,85,384))
-		_spot("handle",Rect2(1132,446,272,334))
-		_spot("handle",Rect2(1180,68,223,136))
+		_shape("machine",[1220,236,1263,229,1294,214,1328,229,1367,236,1367,415,1220,415],"inspect")
+		_spot("handle",Rect2(1424,391,51,102))
 	coin(ui,"menu",75,71,_menu,90)
 	_bag()
 
-func _spot(id:String,r:Rect2):
-	hotspot(ui,r,_touch.bind(id),id)
+func _spot(id:String,r:Rect2,kind:="action"):
+	hotspot(ui,r,_touch.bind(id),id,kind)
+
+func _shape(id:String,points:Array,kind:="action") -> Button:
+	return shaped(ui,points,_touch.bind(id),id,kind)
+
+func _circle(parent:Control,center:Vector2,radius:float,action:Callable,tag:String) -> Button:
+	var rim=PackedVector2Array()
+	for j in 24:
+		rim.append(center+Vector2.from_angle(TAU*j/24)*radius)
+	return hotspot(parent,Rect2(center,Vector2.ZERO).grow(radius),action,tag,"action",rim)
+
+func _process(_delta:float):
+	if screen=="room": _track_curtains()
+
+func _track_curtains():
+	var art=room.art["Moon" if p.dark else "Amber"]
+	for i in curtains.size():
+		var sprite:Sprite2D=art["14" if i==0 else "16"]
+		curtains[i].position.x=sprite.position.x+sprite.offset.x
 
 func _touch(id:String):
 	if busy or screen!="room": return
+	_fold_bag()
 	if selected and id not in ["lamp","curtain","machine","exit"]:
 		if not ((selected=="key" and id=="drawer") or (selected=="ticket" and id=="window")):
 			_wrong()
@@ -566,7 +598,7 @@ func _case():
 	_wipe("case",.76)
 	var bag=box(ui,Rect2(256,63,1152,768))
 	picture(bag,CASE,Rect2(0,0,1152,768))
-	hotspot(bag,Rect2(60,165,1032,567),_try_case.bind(bag))
+	hotspot(bag,Rect2(60,165,1032,567),_try_case.bind(bag),"","default")
 	for i in 3:
 		var drum=Dial.new(dials[i])
 		drum.name="Dial"+str(i)
@@ -604,7 +636,10 @@ func _align():
 	_fx("paper")
 	wash(ui,FULL,[Color("#060b1c00"),Color("#060b1cb8")],[.55,1],true)
 	coin(ui,"close",1588,74,_dismiss,90)
+	_circle(ui,_moon_position(),103,_snap,"Moon")
 	aim=ticket(ui,Rect2(446,450,1000,0),true,[],p.dark,true)
+	aim.mouse_filter=MOUSE_FILTER_STOP
+	aim.mouse_default_cursor_shape=CURSOR_POINTING_HAND
 	aim.modulate.a=0.0
 	aim.create_tween().tween_property(aim,"modulate:a",1.0,.44)
 
@@ -635,7 +670,7 @@ func _snap():
 		await get_tree().create_timer(.18).timeout
 	busy=false
 	_wipe("revealed")
-	hotspot(ui,FULL,_dismiss)
+	hotspot(ui,FULL,_dismiss,"","default")
 	ticket(ui,Rect2(_moon_position()-Vector2(149,188.5),Vector2(1000,377)),true,Story.ROUTE,true,true)
 	coin(ui,"close",1588,74,_dismiss,90)
 
@@ -648,18 +683,20 @@ func _machine(clear:=true):
 	picture(machine,VAL,Rect2(0,0,572,858))
 	if not p.inserted:
 		glyph(machine,"ticket",Rect2(257,375,58,58),Color("#d8ac6899"))
-	hotspot(machine,Rect2(23,70,525,754),_fx.bind("knock",-6))
-	hotspot(machine,Rect2(88,343,396,109),_slot,"Slot")
+	hotspot(machine,Rect2(23,70,525,754),_fold_bag,"","default")
+	hotspot(machine,Rect2(94,354,384,100),_slot,"Slot","inspect" if p.inserted else "action")
 	for i in 6:
 		var x=149+136*(i%3)
 		var y=541+141*floori(i/3.0)
-		var b=hotspot(machine,Rect2(x-65,y-65,130,130),_push.bind(i),"Stamp"+str(i))
-		var stamp=glyph(b,story.buttons()[i],Rect2(32,32,66,66),Color("#492418"))
-		_accent(b,stamp)
+		var stamp=glyph(machine,story.buttons()[i],Rect2(x-33,y-33,66,66),Color("#492418"))
+		if p.inserted and not p.accepted:
+			var b=_circle(machine,Vector2(x,y),58,_push.bind(i),"Stamp"+str(i))
+			_accent(b,stamp)
 	_code_row()
 	if not p.inserted: _bag()
 
 func _slot():
+	_fold_bag()
 	if p.inserted:
 		_inspect("ticket")
 		return
@@ -722,11 +759,7 @@ func _undo():
 	_code_row()
 
 func _push(i:int):
-	if busy: return
-	if not p.inserted or p.accepted:
-		_fx("knock",-6)
-		_jostle(machine)
-		return
+	if busy or not p.inserted or p.accepted: return
 	_fx("button")
 	code.append(story.buttons()[i])
 	_code_row()

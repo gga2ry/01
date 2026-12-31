@@ -1,31 +1,54 @@
 extends "res://tests/route_base.gd"
 
 func _wash():
+	require(not game.expanded and game.pointer_at(Vector2(1590,571))=="default","A • empty coin source retires")
 	await select("coin")
-	await tap(626,387)
+	await tap(1558,114)
+	require(not game.detail and game.sel=="coin" and game.cursor_item()=="coin","A • wrong target preserves the selected coin")
+	if game.linked:
+		await tap(626,387)
+	else:
+		await clear_item()
+		await tap(1246,387)
+		await select("coin")
+		await tap(574,451)
 	require(game.detail=="cycle" and not game.has_item("coin"), "One coin powers all three dials")
-	await tap(288,667) # Back across midnight.
+	require(game.pointer_at(Vector2(225,315))=="default" and game.pointer_at(Vector2(364,453))=="action","A • circular dial excludes rectangular corners")
+	await tap(280,806) # Back across midnight.
 	require(game.state.get("coast_hands",[])==[11,0,0], "Hour wraps backwards")
-	await tap(456,667)
+	await tap(448,806)
 	require(game.state.get("coast_hands",[])==[0,0,0], "Hour wraps forwards")
 	await tap(280,403)
 	await tap(934,403)
-	await tap(1310,347)
+	await tap(1197,455)
 	require(not game.has_item("towel"), "No wash for incorrect seconds")
+	require(game.state.coast_hands==[10,2,9],"A • individual hour, minute and second hands")
 	await shot("A-wash")
 	await tap(1256,551)
 	require(game.has_item("towel") and game.state.get("coast_wash",false), "Clean linen collected")
 
 func _mirror():
+	for p in [Vector2(719,509),Vector2(688,508),Vector2(719,461),Vector2(529,407),Vector2(608,570),Vector2(855,514),Vector2(1048,510)]:
+		require(game.pointer_at(p)=="default","B • inert brush, cup, chair, scissors or pink bottle "+str(p))
+		await tap(int(p.x),int(p.y))
+		require(not game.detail and not game.has_item("spray"),"B • no misdirected zoom or pickup")
+	require(game.pointer_at(Vector2(965,477))=="take","B • blue atomizer can be taken")
 	await tap(965,477)
+	require(game.pointer_at(Vector2(965,477))=="default" and not game.expanded,"B • pickup retires without covering artwork")
 	await select("towel")
 	await tap(755,182)
 	require(game.has_item("towel") and not game.state.get("coast_clean",false), "Dry mirror preserves towel")
 	await select("spray")
 	await tap(755,182)
 	require(game.state.get("coast_mist",false) and not game.has_item("spray"), "Spray applied")
+	if not game.linked:
+		await tap(755,182)
+		require(game.detail=="reflection","B • zoom into the actual misted glass")
 	await select("towel")
-	await tap(755,182)
+	require(game.sel=="towel" and not game.expanded and game.selected_tile.get_parent() is Button,"B • held towel replaces bag glyph")
+	await shot("B-held")
+	if game.linked: await tap(755,182)
+	else: await tap(842,456)
 	require(game.detail=="reflection" and not game.has_item("towel"), "Mirror reveals its reflection")
 	await shot("B-reflection")
 	await tap(1588,74)
@@ -39,9 +62,23 @@ func _mirror():
 	await tap(1420,536)
 
 func solo_a():
+	for p in [Vector2(273,786),Vector2(945,138),Vector2(602,220),Vector2(1468,27),Vector2(294,676)]:
+		require(game.pointer_at(p)=="default","A • decoration inactive "+str(p))
+		await tap(int(p.x),int(p.y))
+		require(not game.detail,"A • no unrelated detail")
+	require(game.pointer_at(Vector2(1556,168))=="inspect","A • wall clock is a clue")
+	await tap(1556,168)
+	require(game.detail=="clock" and game.pointer_at(Vector2(1556,168))=="default","A • modal suppresses background")
+	await shot("A-clock")
+	await tap(1588,74)
+	for i in 3:
+		await tap([626,934,1246][i],387)
+		require(game.detail=="slot" and game.pair.machine==i,"A • correct washer "+str(i))
+		await tap(1588,74)
 	await tap(1590,571)
 	require(game.has_item("coin"), "Local change")
 	await _wash()
+	require(game.pointer_at(Vector2(618,388))=="default" and game.pointer_at(Vector2(1556,168))=="default","A • solved controls retire")
 	await select("towel")
 	await tap(233,360)
 
@@ -56,8 +93,8 @@ func both_ab():
 	await tap(1588,74)
 	await move_room()
 	await tap(1055,575)
-	require(not game.has_item("towel"), "No spare linen on paired route")
-	await tap(1588,74)
+	require(not game.has_item("towel") and not game.detail, "B • drawer does not zoom into reflected towels")
+	require(game.pointer_at(Vector2(162,680))=="take" and game.pointer_at(Vector2(116,729))=="default","B • newspaper excludes stool")
 	await tap(162,680)
 	require(game.has_item("coin"), "Change under barber's newspaper")
 	await move_room()

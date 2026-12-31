@@ -89,18 +89,61 @@ func txt(parent,msg:String,r:Rect2,px:int,hue:=CREAM,serif:=false,align:=HORIZON
 	l.add_theme_constant_override("line_spacing",5)
 	return add_view(parent,l,r)
 
-func hotspot(parent,r:Rect2,action:Callable,tag:="") -> Button:
-	var b=Button.new()
+# Input and cursor feedback share the exact same contour, including when
+# the parent artwork moves, scales or disappears behind a modal.
+class Target extends Button:
+	var kind: String
+	var outline: PackedVector2Array
+
+	func _has_point(point:Vector2) -> bool:
+		return Rect2(Vector2.ZERO,size).has_point(point) and (
+			outline.is_empty() or Geometry2D.is_point_in_polygon(point,outline))
+
+func cursor_item() -> String:
+	return ""
+
+func hotspot(parent,r:Rect2,action:Callable,tag:="",kind:="action",outline:=PackedVector2Array()) -> Button:
+	var b=Target.new()
+	b.kind=kind
+	for p in outline:
+		b.outline.append(p-r.position)
 	b.name=tag if tag else "Action"
 	b.flat=true
 	b.focus_mode=Control.FOCUS_NONE
 	for state in ["normal","pressed","hover","focus","disabled"]:
 		b.add_theme_stylebox_override(state,StyleBoxEmpty.new())
-	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	add_view(parent,b,r)
 	b.mouse_filter=Control.MOUSE_FILTER_STOP
 	b.pressed.connect(action)
 	return b
+
+func shaped(parent,points:Array,action:Callable,tag:String,kind:String) -> Button:
+	assert(points.size()>=6 and points.size()%2==0)
+	var outline=PackedVector2Array()
+	var bounds=Rect2(points[0],points[1],0,0)
+	for i in range(0,points.size(),2):
+		var p=Vector2(points[i],points[i+1])
+		outline.append(p)
+		bounds=bounds.expand(p)
+	return hotspot(parent,bounds,action,tag,kind,outline)
+
+func control_kind(c:Control) -> String:
+	if c is Target: return c.kind
+	if c and c.mouse_default_cursor_shape in [CURSOR_POINTING_HAND,CURSOR_DRAG]: return "action"
+	return "default"
+
+# Viewport-space probe for regression tests, including modal backdrops.
+func pointer_at(point:Vector2) -> String:
+	var controls=find_children("*","Control",true,false)
+	controls.reverse()
+	for c in controls:
+		if not c.is_visible_in_tree() or c.mouse_filter==MOUSE_FILTER_IGNORE: continue
+		var local=c.get_global_transform_with_canvas().affine_inverse()*point
+		if c is Target:
+			if c._has_point(local): return control_kind(c)
+		elif Rect2(Vector2.ZERO,c.size).has_point(local):
+			return control_kind(c)
+	return "default"
 
 func _accent(b:Button,c:Control):
 	c.pivot_offset=c.size*.5
@@ -111,11 +154,28 @@ func _accent(b:Button,c:Control):
 	b.button_down.connect(func(): c.scale=Vector2.ONE*.95)
 	b.button_up.connect(func(): c.scale=Vector2.ONE)
 
-func coin(parent,id:String,x:float,y:float,cb:Callable,d:=76.0,lit:=false) -> Button:
-	var b=hotspot(parent,Rect2(x-d/2,y-d/2,d,d),cb,id)
+func coin(parent,id:String,x:float,y:float,cb:Callable,d:=76.0,lit:=false,kind:="action") -> Button:
+	if id=="inspect": kind="inspect"
+	if id=="stages": kind="travel"
+	var b=hotspot(parent,Rect2(x-d/2,y-d/2,d,d),cb,id,kind)
 	var a=slab(b,Rect2(1,1,d-2,d-2),Color("#ebe2d1") if lit else Color("#14151eef"),INVISIBLE,d*.29,3)
 	glyph(a,id,Rect2(d*.22,d*.22,d*.56,d*.56),INK if lit else CREAM)
 	_accent(b,a)
+	return b
+
+func bag_button(parent,cb:Callable,count:int,active:bool,has_selected:=false) -> Button:
+	var b=hotspot(parent,Rect2(33,792,106,106),cb,"bag")
+	var base=slab(b,Rect2(1,1,104,104),Color("#ebe2d1") if active else Color("#14151eef"),
+		CREAM if has_selected else INVISIBLE,30,3)
+	if not has_selected:
+		glyph(base,"bag",Rect2(22,22,60,60),INK if active else CREAM)
+	_accent(b,base)
+	if count>0:
+		var badge=slab(b,Rect2(73,-10,43,43),CREAM,INK,22,1)
+		badge.z_index=1
+		var number=txt(b,str(count),Rect2(73,-12,43,43),26,INK,true)
+		number.name="BagCount"
+		number.z_index=2
 	return b
 
 func appear(c:Control, rise:=16.0,time:=0.22):

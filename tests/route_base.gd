@@ -45,6 +45,15 @@ func select(id:String):
 	if not game.expanded: await tap(86,845)
 	await tap(249+158*game.inventory.find(id),840)
 
+func clear_item():
+	var e=InputEventKey.new()
+	e.keycode=KEY_ESCAPE
+	e.pressed=true
+	tree.root.push_input(e,true)
+	e.pressed=false
+	tree.root.push_input(e,true)
+	await settle()
+
 func move_room():
 	var old=game.room
 	await tap(1567,842)

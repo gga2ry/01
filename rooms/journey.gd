@@ -193,13 +193,11 @@ func _continue():
 	inventory = [carry]
 	phase = "play"
 	_enter()
-	expanded = true
-	_bag()
 	var arrival = _prop_at(carry,Vector2(832,467))
 	arrival.scale = Vector2.ONE*1.8
 	var fly = arrival.create_tween().set_trans(Tween.TRANS_SINE)
-	fly.tween_property(arrival,"position",BAG_START-arrival.pivot_offset,.53)
-	fly.parallel().tween_property(arrival,"scale",Vector2.ONE*.70,.53)
+	fly.tween_property(arrival,"position",BAG-arrival.pivot_offset,.53)
+	fly.parallel().tween_property(arrival,"scale",Vector2.ONE*.35,.53)
 	await fly.finished
 	arrival.queue_free()
 	busy = false
@@ -226,38 +224,47 @@ func crop(letter: String, source: Rect2, dest: Rect2) -> TextureRect:
 func item(id: String, dest: Rect2) -> Control:
 	return Items.place(self,canvas,id,dest)
 
-func spot(id: String, r: Rect2):
+func cursor_item() -> String:
+	return sel if slot and phase=="play" and not busy and not overlay and detail!="zoom" else ""
+
+func spot(id: String, r: Rect2, kind:="action"):
 	if phase!="play": return null
-	return hotspot(canvas,r,_act.bind(id),id)
+	return hotspot(canvas,r,_act.bind(id),id,kind)
+
+func shape(id: String, points:Array, kind:="action"):
+	if phase!="play": return null
+	return shaped(canvas,points,_act.bind(id),id,kind)
 
 func _act(id: String):
 	if busy or overlay or phase!="play": return
+	if expanded: _toggle()
 	await pair.act(id)
 	if not busy: save()
 
 func _empty():
-	if expanded or sel: _deselect()
+	if expanded: _toggle()
 
 func refresh():
 	_new_page()
 	canvas = page
 	if phase=="play":
 		_photo(page,room,FULL)
-		hotspot(page,FULL,_empty).mouse_default_cursor_shape = CURSOR_ARROW
+		hotspot(page,FULL,_empty,"","default")
 		pair.paint()
 		if detail:
 			_show_detail()
 		else:
 			coin(page,"menu",75,71,_menu,90)
 			if linked: _travel_button()
-		if detail!="zoom": _bag()
+		if detail not in ["zoom","clock","cycle","change"]: _bag()
 	else:
 		_end_page()
 	if overlay: _overlay()
 	save()
 
 func _travel_button():
-	var b = hotspot(page,TRAVEL,travel,"Travel")
+	var b = hotspot(page,TRAVEL,travel,"Travel","travel")
+	b.set_meta("reverse",room!=DUOS[chapter][0])
 	var tile = slab(b,Rect2(0,0,144,112),Color("#171820f2"),INVISIBLE,14,4)
 	_photo(tile,_other(),Rect2(8,8,128,72))
 	var tip = slab(tile,Rect2(42,65,60,46),Color("#171820"),INVISIBLE,20)
@@ -266,10 +273,10 @@ func _travel_button():
 
 func _show_detail():
 	slab(page,FULL,Color("#0b0d15c5"))
-	hotspot(page,FULL,open.bind("")).mouse_default_cursor_shape = CURSOR_ARROW
+	hotspot(page,FULL,open.bind(""),"","default")
 	canvas = box(page,FULL)
 	if detail=="zoom":
-		var fit = zoom_region.size * minf(1190/zoom_region.size.x,730/zoom_region.size.y)
+		var fit = zoom_region.size * minf(2.0,minf(1190/zoom_region.size.x,730/zoom_region.size.y))
 		crop(zoom_letter,zoom_region,Rect2((FULL.size-fit)/2,fit))
 	else:
 		pair.detail(detail)
@@ -278,8 +285,8 @@ func _show_detail():
 func _end_page():
 	if phase=="passage":
 		_photo(page,"passage_bc" if chapter==0 else "passage_de",FULL)
-		hotspot(page,Rect2(230,100,1200,740),_continue,"Passage")
-		coin(page,"arrow",1562,832,_continue,104)
+		hotspot(page,Rect2(230,100,1200,740),_continue,"Passage","travel")
+		coin(page,"arrow",1562,832,_continue,104,false,"travel")
 		coin(page,"stages",75,71,_home,90)
 		return
 	if linked:
@@ -300,7 +307,7 @@ func _end_page():
 
 func _overlay():
 	slab(page,FULL,Color("#11101abf"))
-	hotspot(page,FULL,_cancel).mouse_default_cursor_shape=CURSOR_ARROW
+	hotspot(page,FULL,_cancel,"","default")
 	coin(page,"close",1588,74,_cancel,90)
 	if overlay=="menu":
 		coin(page,"stages",622,468,_home,110,true)
@@ -346,6 +353,7 @@ func _choose(id:String):
 			await _join(sel,id,product)
 			return
 	sel = "" if sel==id else id
+	expanded = false
 	fx("click")
 	_bag()
 
@@ -356,17 +364,16 @@ func _bag():
 	pocket = box(page,FULL)
 	selected_tile = null
 	if sel not in inventory: sel = ""
-	coin(pocket,"bag",BAG.x,BAG.y,_toggle,106,expanded)
-	if not expanded and not sel:
-		if inventory:
-			slab(pocket,Rect2(116,794,24,24),ACCENT,CREAM,12)
+	var bag = bag_button(pocket,_toggle,inventory.size(),expanded,not expanded and not sel.is_empty())
+	if not expanded:
+		if sel: selected_tile = Items.place(self,bag,sel,Rect2(7,9,92,85))
 		return
-	var visible_items = inventory if expanded else [sel]
-	var count = maxi(3,inventory.size()) if expanded else 1
-	slab(pocket,Rect2(155,759,158*count+28,162),Color("#161820f2"),INVISIBLE,26,4)
+	var count = maxi(3,inventory.size())
+	var tray = slab(pocket,Rect2(155,759,158*count+28,162),Color("#161820f2"),INVISIBLE,26,4)
+	tray.mouse_filter=MOUSE_FILTER_STOP
 	for i in count:
 		var r = Rect2(BAG_START+Vector2(i*158-72,-67),Vector2(144,134))
-		var id = visible_items[i] if i<visible_items.size() else ""
+		var id = inventory[i] if i<inventory.size() else ""
 		var on = id and id==sel
 		var tile = slab(pocket,r,Color("#75533a") if on else Color("#34333a"),CREAM if on else INVISIBLE,18)
 		if not id: continue
@@ -375,8 +382,7 @@ func _bag():
 		_accent(b,tile)
 		if on:
 			selected_tile = tile
-			if expanded: coin(pocket,"inspect",r.get_center().x,717,_inspect,80)
-			else: glyph(tile,"close",Rect2(116,-6,34,34))
+			coin(pocket,"inspect",r.get_center().x,717,_inspect,80)
 
 func no():
 	fx("knock")
@@ -399,7 +405,7 @@ func give(id:String, origin:Vector2):
 	busy = true
 	inventory.append(id)
 	sel = ""
-	expanded = true
+	expanded = false
 	save()
 	fx("key" if id in ["key","coin"] else "cloth")
 	var art = _prop_at(id,origin)
@@ -447,6 +453,7 @@ func _join(a:String,b:String,product:String):
 	take(b)
 	inventory.append(product)
 	sel = product
+	expanded = false
 	save()
 	var joined = _prop_at(product,Vector2(832,468))
 	joined.scale = Vector2.ONE*2.1

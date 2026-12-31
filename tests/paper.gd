@@ -1,18 +1,31 @@
 extends "res://tests/route_base.gd"
 
 func _install_moon():
+	require(game.pointer_at(Vector2(157,641))=="take" and game.pointer_at(Vector2(132,682))=="default",
+		"C • only the visible part of the paper moon is selectable")
+	await tap(132,682)
+	require(not game.has_item("paper_moon") and not game.detail,"C • paper cloud is inert")
 	await tap(157,641)
 	require(game.has_item("paper_moon"),"C • take the paper disc")
+	require(game.pointer_at(Vector2(157,641))=="default","C • empty chest loses its target")
 	await select("paper_moon")
+	await tap(1294,580)
+	require(game.sel=="paper_moon" and not game.detail and not game.expanded,"C • wrong mechanism keeps selection")
 	await tap(792,270)
 	require(game.state.get("c_moon",false) and not game.has_item("paper_moon"),"C • fill the backdrop")
+	require(game.pointer_at(Vector2(792,270))=="default","C • filled moon socket is inactive")
 
 func _light_show():
-	await select("spool")
-	await tap(1294,580)
+	require(game.pointer_at(Vector2(576,615))=="default","C • no light input before cue")
+	if game.linked:
+		await select("spool")
+		await tap(1294,580)
 	require(game.state.get("c_reel",false),"C • reel on crank")
+	require(game.pointer_at(Vector2(1385,655))=="action","C • mounted crank can play")
 	await tap(1385,655)
 	require(game.state.get("c_cued",false),"C • run the light cue")
+	require(game.pointer_at(Vector2(576,615))=="action" and game.pointer_at(Vector2(516,615))=="default",
+		"C • live lamps have independent outlines")
 	await tap(576,615)
 	await tap(445,615)
 	require(game.state.get("c_steps",-1)==0 and not game.state.get("c_done",false),"C • a missed cue is recoverable")
@@ -21,20 +34,33 @@ func _light_show():
 	await shot("C-lamps")
 	await tap(852,615)
 	require(game.state.get("c_done",false),"C • repeat the three footlights")
+	require(game.pointer_at(Vector2(576,615))=="default" and game.pointer_at(Vector2(1385,655))=="default",
+		"C • solved lamps and crank retire")
 
 func _portraits():
+	require(game.pointer_at(Vector2(1083,535))=="take" and game.pointer_at(Vector2(1083,420))=="default",
+		"D • hat excludes the chair back")
 	await tap(1083,535)
 	require(game.has_item("hat") and game.has_item("balloon"),"D • both photographic props")
+	await tap(1083,535)
+	require(not game.detail and game.pointer_at(Vector2(1083,535))=="default","D • no empty chair close-up")
+	require(game.pointer_at(Vector2(510,440))=="inspect" and game.pointer_at(Vector2(680,315))=="default",
+		"D • camera outline excludes the wall")
 	await shot("D-studio")
 	await tap(510,440)
 	require(game.detail=="camera","D • open the camera")
+	require(game.pointer_at(Vector2(1050,686))=="action" and game.pointer_at(Vector2(1210,416))=="default",
+		"D • shutter excludes the blank corner")
 	await select("hat")
+	await tap(1050,540)
+	require(game.sel=="hat" and game.state.get("d_slide","")=="","D • shutter cannot mount props")
 	await tap(546,425)
+	require(game.pointer_at(Vector2(546,425))=="take","D • mounted slide can be removed")
 	await tap(1050,540)
 	require(game.state.get("d_count",0)==0,"D • reject the wrong pose")
 	await tap(546,425)
 	require(game.has_item("hat") and game.state.get("d_slide","")=="","D • recover a mounted prop")
-	await tap(1050,540)
+	await tap(1050,686)
 	require(game.state.get("d_count",0)==1,"D • expose the empty chair")
 	await select("balloon")
 	await tap(546,425)
@@ -45,25 +71,52 @@ func _portraits():
 	await tap(546,425)
 	await tap(1050,540)
 	require(game.state.get("d_count",0)==3 and game.detail=="","D • complete the triptych")
+	require(game.pointer_at(Vector2(510,440))=="default" and game.pointer_at(Vector2(92,444))=="take",
+		"D • camera retires and key becomes available")
 	await tap(92,444)
 	require(game.has_item("key"),"D • developing tray yields the key")
+	require(game.pointer_at(Vector2(1500,431))=="travel","D • exit available")
 	await select("key")
 	await tap(1500,431)
 
 func solo_c():
-	await _install_moon()
+	require(game.pointer_at(Vector2(1285,142))=="inspect" and game.pointer_at(Vector2(1287,290))=="default",
+		"C • pulley excludes space between ropes")
 	await tap(1494,181)
 	require(game.has_item("spool"),"C • local spool")
+	await tap(1285,142)
+	require(game.detail=="rig" and game.pointer_at(Vector2(793,620))=="action","C • pulley opens its crank")
+	await select("spool")
+	await tap(793,620)
+	require(game.state.get("c_reel",false) and not game.detail,"C • fit reel in close-up")
+	await tap(1385,655)
+	require(not game.detail and not game.state.get("c_cued",false),"C • early crank never zooms to the fox")
+	await tap(792,270)
+	require(game.detail=="fox" and game.pointer_at(Vector2(940,305))=="action","C • moon opens its socket")
+	await tap(1588,74)
+	await _install_moon()
 	await _light_show()
+	require(game.pointer_at(Vector2(1581,518))=="travel","C • exit unlocked")
 	await tap(1581,518)
 
 func solo_d():
 	await tap(92,444)
-	require(not game.has_item("key"),"D • tray starts empty")
-	await tap(1588,74)
+	require(not game.has_item("key") and not game.detail,"D • empty tray opens nothing")
+	require(game.pointer_at(Vector2(715,125))=="inspect" and game.pointer_at(Vector2(637,125))=="default",
+		"D • print gaps are inert")
+	require(game.pointer_at(Vector2(1377,837))=="take" and game.pointer_at(Vector2(1296,837))=="default",
+		"D • reel excludes floor")
 	await tap(1377,837)
 	await select("spool")
+	await tap(568,125)
+	await tap(1083,535)
+	require(game.sel=="spool" and not game.has_item("hat") and not game.detail,
+		"D • wrong print and hat leave reel selected")
+	await clear_item()
 	await tap(715,125)
+	require(game.detail=="prints" and game.pointer_at(Vector2(838,300))=="action","D • enlarge the print clue")
+	await select("spool")
+	await tap(838,300)
 	require(game.has_item("balloon") and not game.has_item("spool"),"D • pull balloon from the print")
 	await _portraits()
 
@@ -76,10 +129,13 @@ func both_cd():
 	await select("spool")
 	await tap(715,125)
 	require(game.has_item("spool") and not game.has_item("balloon"),"CD • print cannot bypass theatre")
-	await tap(887,403) # deselect for travel
+	await tap(887,403)
+	require(game.sel=="spool","CD • missed click keeps selection")
+	await clear_item()
 	await move_room()
 	await _light_show()
 	await shot("CD-balloon-on-stage")
+	require(game.pointer_at(Vector2(581,197))=="take","CD • balloon becomes available")
 	await tap(581,197)
 	require(game.has_item("balloon"),"CD • retrieve the theatre balloon")
 	await move_room()
