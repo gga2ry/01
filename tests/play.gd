@@ -56,6 +56,20 @@ func check_cursor(x:int,y:int,kind:String,msg:String):
 	await motion(x,y)
 	check(game.pointer_at(Vector2(x,y))==kind,msg)
 
+func check_outline(x:int,y:int,expected:bool,msg:String):
+	var pointer=game.get_node("Pointer")
+	var previous=pointer.highlighted
+	await motion(x,y)
+	await process_frame
+	var marked=pointer.highlighted
+	if is_instance_valid(previous) and previous!=marked:
+		check(not previous.border.visible,"old outline cleared")
+	if expected:
+		check(is_instance_valid(marked) and marked==root.gui_get_hovered_control()
+			and marked.border.is_visible_in_tree() and marked.border.get_child_count()>0,msg)
+	else:
+		check(not is_instance_valid(marked),msg)
+
 func load_game():
 	var start_scene=preload("res://main.tscn")
 	game=start_scene.instantiate()
@@ -92,6 +106,7 @@ func _run():
 		await tap(pt[0],pt[1],.32)
 		check(game.screen=="room" and not game.p.dark and not game.p.dropped and not game.p.paper,"no neighboring action "+str(pt))
 	await check_cursor(1055,560,"inspect","cup is inspectable")
+	await check_outline(1055,560,false,"no outline with empty hands")
 	await check_cursor(1450,430,"action","door grip is interactive")
 	await tap(1450,430)
 	check(not game.p.opened,"locked door")
@@ -123,6 +138,10 @@ func _run():
 	check(not game.expanded and game.cursor_item()=="key","select folds inventory and preserves cursor item")
 	check(game.held.get_parent() is Button and game.held.get_parent().get_global_rect().has_point(game.held.get_global_rect().get_center()),"held item is inside bag")
 	await shot("04-bag")
+	await check_outline(1022,649,true,"key over drawer")
+	await check_outline(1055,560,true,"key over unrelated cup")
+	await check_outline(320,690,false,"empty floor has no outline")
+	await check_outline(86,845,false,"bag is not an item target")
 	await tap(255,837)
 	check(game.selected=="key" and not game.expanded,"tap through former slot keeps item")
 	await tap(86,845)
@@ -196,6 +215,8 @@ func _run():
 	await tap(255,837,.42)
 	check(game.staged=="ticket" and not game.p.inserted,"preview ticket at slot")
 	await shot("14-insert")
+	await check_outline(830,435,true,"ticket over slot")
+	await check_outline(832,502,true,"ticket over feed control")
 	await tap(832,502,.10)
 	check(game.busy and not game.p.inserted,"clicking staged ticket starts feed")
 	await shot("14b-feed")

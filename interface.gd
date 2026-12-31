@@ -95,12 +95,44 @@ class Target extends Button:
 	var kind: String
 	var outline: PackedVector2Array
 	var mask: BitMap
+	var item_target := true
+	var border: Node2D
 
 	func _has_point(point:Vector2) -> bool:
 		if not Rect2(Vector2.ZERO,size).has_point(point): return false
 		if mask:
 			return mask.get_bitv(Vector2i(point/size*Vector2(mask.get_size())))
 		return outline.is_empty() or Geometry2D.is_point_in_polygon(point,outline)
+
+	func _contours() -> Array:
+		if mask:
+			var pixels=mask.get_size()
+			var paths=mask.opaque_to_polygons(Rect2i(Vector2i.ZERO,pixels),1.5)
+			var fit=Transform2D.IDENTITY.scaled(size/Vector2(pixels))
+			for i in paths.size(): paths[i]=fit*paths[i]
+			return paths
+		if not outline.is_empty(): return [outline]
+		return [PackedVector2Array([Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y)])]
+
+	func highlight(on:bool):
+		# Trace only once, on first hover. Local geometry follows the actual
+		# button through camera moves, clipped tools and puppet joint rotations.
+		if on and not border:
+			border=Node2D.new()
+			add_child(border)
+			var paths=_contours()
+			for outer in [true,false]:
+				for path in paths:
+					if path.size()<3: continue
+					var stroke=Line2D.new()
+					stroke.points=path
+					stroke.closed=true
+					stroke.joint_mode=Line2D.LINE_JOINT_ROUND
+					stroke.antialiased=true
+					stroke.width=8.0 if outer else 4.5
+					stroke.default_color=Color("#201a2cc9") if outer else Color("#fff3be")
+					border.add_child(stroke)
+		if border: border.visible=on
 
 func cursor_item() -> String:
 	return ""
@@ -161,6 +193,7 @@ func coin(parent,id:String,x:float,y:float,cb:Callable,d:=76.0,lit:=false,kind:=
 	if id=="inspect": kind="inspect"
 	if id=="stages": kind="travel"
 	var b=hotspot(parent,Rect2(x-d/2,y-d/2,d,d),cb,id,kind)
+	b.item_target=false
 	var a=slab(b,Rect2(1,1,d-2,d-2),Color("#ebe2d1") if lit else Color("#14151eef"),INVISIBLE,d*.29,3)
 	glyph(a,id,Rect2(d*.22,d*.22,d*.56,d*.56),INK if lit else CREAM)
 	_accent(b,a)
@@ -168,6 +201,7 @@ func coin(parent,id:String,x:float,y:float,cb:Callable,d:=76.0,lit:=false,kind:=
 
 func bag_button(parent,cb:Callable,count:int,active:bool,has_selected:=false) -> Button:
 	var b=hotspot(parent,Rect2(33,792,106,106),cb,"bag")
+	b.item_target=false
 	var base=slab(b,Rect2(1,1,104,104),Color("#ebe2d1") if active else Color("#14151eef"),
 		CREAM if has_selected else INVISIBLE,30,3)
 	if not has_selected:

@@ -3,6 +3,7 @@ extends CanvasLayer
 ## the same clipping, z-order and contours it uses for the actual click.
 const SHEET = preload("res://rooms/art/pointers.png")
 const ITEMS = preload("res://rooms/items.gd")
+const Target = preload("res://interface.gd").Target
 # Atlas regions and the active pixel expressed in the displayed icon's units.
 const TOOLS = {
 	"inspect":[Rect2(82,70,484,512),Vector2(19,19)],
@@ -12,37 +13,52 @@ const TOOLS = {
 }
 @onready var game = get_parent()
 var mouse := false
+var tip_position := Vector2.ZERO
 var art:Control
 var current := ""
 var reverse := false
+var highlighted:Target
 
 func _input(event):
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		mouse = false
 	elif event is InputEventMouse and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		mouse = true
+		tip_position = event.position
 
 func _notification(what):
 	if what in [NOTIFICATION_WM_MOUSE_EXIT,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		mouse = false
+		_highlight(null)
 
 func _exit_tree():
+	_highlight(null)
 	if Input.mouse_mode==Input.MOUSE_MODE_HIDDEN:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 
+func _highlight(target:Target):
+	if highlighted==target: return
+	if is_instance_valid(highlighted): highlighted.highlight(false)
+	highlighted=target
+	if highlighted: highlighted.highlight(true)
+
 func _process(_delta):
-	var p=get_viewport().get_mouse_position()
+	var p=tip_position
 	if not mouse or game.busy or not game.FULL.has_point(p):
+		_highlight(null)
 		_show("",false)
 		return
 	var held:String=game.cursor_item()
+	var c=get_viewport().gui_get_hovered_control()
+	# Do not consult puzzle answers. Every reachable object gets the same rim.
+	var interactive=c is Target and c.item_target and c.kind!="default" and not c.disabled
+	_highlight(c if held and interactive else null)
 	if held:
 		# Keep the precise native arrow and offset the carried drawing away
 		# from its tip. It looks identical above correct and incorrect targets.
 		_show(held,false)
 		art.position=p+Vector2(-84 if p.x>game.W-90 else 14,-78 if p.y>game.H-84 else 15)
 		return
-	var c=get_viewport().gui_get_hovered_control()
 	var kind:String=game.control_kind(c)
 	if not TOOLS.has(kind):
 		_show("",false)

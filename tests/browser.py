@@ -139,19 +139,28 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
             hover(719,509,"hover-cup",False)
             tap(719,509)
             hover(965,477,"hover-take",True)
+            # The pole is a wrong target and retires when the drawer opens.
+            tap(965,477,1050)
+            tap(86,845)
+            tap(249,840)
+            hover(271,213,"hover-held-pole",False)
+            hover(910,805,"hover-off-pole",False)
+            tap(86,845)
+            tap(249,840)
         tap(1055,575)
         for y in (363,463,463,662,562,662):
             tap(832,y)
         page.wait_for_timeout(900)
         tap(1058,566,1050)
-        tap(965,477,1050)
+        if touch:
+            tap(965,477,1050)
         tap(86,845)
         shot("room-01-bag")
         load()
         tap(832,220,1200)
         tap(86,845)
         shot("room-02-resume")
-        tap(407,840)
+        tap(249 if opt.desktop else 407,840)
         if opt.desktop:
             hover(755,182,"hover-held-spray",False)
             hover(910,805,"hover-held-on-floor",False)
@@ -184,7 +193,17 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
             return ImageStat.Stat(img.crop((x-r,y-r,x+r,y+r))).mean
         bag, resumed = frame("room-01-bag"), frame("room-02-resume")
         assert max(ImageStat.Stat(ImageChops.difference(bag,resumed)).mean)<4, "Bag did not resume"
-        assert min(sample(bag,249,842))>135, "No towel"
+        assert min(sample(bag,407 if opt.desktop else 249,842))>135, "No towel"
+        if opt.desktop:
+            # Compare the long left edges, well away from the carried bottle.
+            for x,on,off in ((246,"hover-held-pole","hover-off-pole"),
+                             (531,"hover-held-spray","hover-held-on-floor")):
+                rect=(*point(x-9,160),*point(x+9,280))
+                base=frame("hover-cup").crop(rect)
+                highlighted,cleared = [max(ImageStat.Stat(ImageChops.difference(
+                    base,frame(name).crop(rect))).mean) for name in (on,off)]
+                assert highlighted>5, (on,"missing target outline",highlighted)
+                assert cleared<1, (off,"outline remained over empty floor",cleared)
         # Look for the red completion seal and the restored gallery.
         r,g,b=sample(frame("room-05-finished"),1370,713)
         assert min(r,g,b)>170, "Missing completion card"

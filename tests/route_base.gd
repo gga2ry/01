@@ -31,6 +31,15 @@ func tap(x:int,y:int):
 	motion.global_position=p
 	tree.root.push_input(motion,true)
 	await tree.process_frame
+	if game.cursor_item():
+		await tree.process_frame
+		var target=tree.root.gui_get_hovered_control()
+		var marked=game.get_node("Pointer").highlighted
+		if target and game.control_kind(target)!="default" and target.item_target:
+			if marked!=target or not marked.border.is_visible_in_tree() or not marked.border.get_child_count():
+				require(false,"Missing outline for "+str(target)+" at "+str(p))
+		elif is_instance_valid(marked):
+			require(false,"Unexpected outline at "+str(p))
 	for down in [true,false]:
 		var e=InputEventMouseButton.new()
 		e.position=p
