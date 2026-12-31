@@ -53,10 +53,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         page.screenshot(path=opt.output/(name+".png"))
         print(name, errors[:2], flush=True)
 
-    def tap(x, y, ms=600):
+    def point(x, y):
         scale = min(w/1664, h/936)
-        point = ((w-1664*scale)/2+x*scale, (h-936*scale)/2+y*scale)
-        (page.touchscreen.tap if touch else page.mouse.click)(*point)
+        return (w-1664*scale)/2+x*scale, (h-936*scale)/2+y*scale
+
+    def tap(x, y, ms=600):
+        (page.touchscreen.tap if touch else page.mouse.click)(*point(x, y))
         page.wait_for_timeout(ms)
 
     load()
@@ -77,6 +79,49 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
     load()
     tap(86, 845)
     shot("06-resume")
+    tap(86, 845)
+    tap(824, 140)
+    tap(662, 594)  # 0 wraps to 9
+    tap(998, 475)
+    shot("07-dials-901")
+    if opt.desktop:
+        page.mouse.move(*point(830, 535))
+        page.mouse.wheel(0, -120)
+        shot("08-wheel-911")
+        page.mouse.wheel(0, 120)
+        shot("09-wheel-901")
+    if touch:
+        # Continue from the saved fragment. Use each staged item itself.
+        tap(1588, 74)
+        tap(1575, 483, 1200)
+        tap(1555, 830, 1000)
+        tap(86, 845)
+        tap(255, 837)
+        shot("10-key-ready")
+        tap(860, 684, 1400)
+        tap(975, 656, 1100)
+        tap(1588, 74)
+        tap(86, 845)
+        tap(255, 837)
+        tap(421, 837, 950)
+        shot("10a-joined")
+        tap(1588, 74)
+        tap(991, 438)
+        shot("10b-lamp")
+        tap(524, 402)
+        tap(240, 206, 850)
+        shot("10c-window")
+        tap(524, 283, 1850)
+        shot("10d-revealed")
+        tap(1588, 74, 820)
+        shot("10e-room")
+        tap(1280, 300)
+        shot("10f-validator")
+        tap(86, 845)
+        tap(255, 837)
+        shot("11-ticket-ready")
+        tap(830, 503, 1200)
+        shot("12-ticket-fed")
     assert requests == [url, url], requests
     assert not errors, errors
     ctx.close()

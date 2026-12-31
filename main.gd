@@ -1,6 +1,7 @@
 extends "res://interface.gd"
 const Story = preload("res://progress.gd")
 const Room = preload("res://room.gd")
+const Dial = preload("res://dial.gd")
 var story = Story.new()
 var p: Dictionary
 var room = Room.new()
@@ -19,6 +20,10 @@ var selected:=""
 var expanded:=false
 var bag_ui:Control
 var held:Control
+var tool_mask:Control
+var tool:Control
+var approach:Tween
+var staged:=""
 var floor_key:Control
 var return_to:="room"
 var aim:Control
@@ -70,6 +75,9 @@ func _wipe(where:String,shade:=0.0):
 		node.queue_free()
 	screen=where
 	carry=false
+	tool_mask=null
+	tool=null
+	staged=""
 	held=null
 	bag_ui=null
 	if shade>0:
@@ -79,7 +87,7 @@ func _wipe(where:String,shade:=0.0):
 
 func _input(e):
 	if busy:
-		if e is InputEventMouseButton or e is InputEventKey: get_viewport().set_input_as_handled()
+		if e is InputEventMouse or e is InputEventKey: get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouseButton and e.pressed:
 		_start_sound()
@@ -205,6 +213,7 @@ func _bag():
 			thumb(held,selected,Rect2(8,6,126,84))
 			glyph(held,"close",Rect2(114,-8,32,32))
 			hotspot(bag_ui,Rect2(158,779,157,124),_clear_selection)
+		_stage_tool()
 		return
 	var n=maxi(items.size(),3)
 	slab(bag_ui,Rect2(161,754,n*166+22,166),Color("#15151ef2"),INVISIBLE,25,5)
@@ -222,6 +231,60 @@ func _bag():
 		if active:
 			held=slot
 			coin(bag_ui,"inspect",x,715,_inspect.bind(selected),84)
+	_stage_tool()
+
+func _stage_tool():
+	# The selected item rests just outside the opening. Only the next press
+	# commits it. Both the item and the original target accept that press.
+	var id=""
+	if screen=="room" and selected=="key": id="key"
+	if screen=="machine" and selected=="ticket": id="ticket"
+	if staged==id: return
+	if is_instance_valid(tool_mask):
+		tool_mask.hide()
+		tool_mask.queue_free()
+		tool_mask=null
+		tool=null
+	staged=id
+	if id.is_empty(): return
+	var start=held.get_global_rect().get_center()
+	var target:Vector2
+	var angle:float
+	var zoom:Vector2
+	if id=="key":
+		# Clip the shaft at the actual keyhole on the drawer face.
+		tool_mask=box(ui,Rect2(0,0,974,H))
+		tool=box(tool_mask,Rect2(0,0,224,72))
+		tool.pivot_offset=Vector2(187,32)
+		prop(tool,"key",Rect2(1,6,224,72)).self_modulate=Color("#150c226e")
+		prop(tool,"key",Rect2(0,0,224,72))
+		hotspot(tool,Rect2(0,0,224,72),_touch.bind("drawer"),"UseKey")
+		target=Vector2(731,640)
+		angle=-.17
+		zoom=Vector2.ONE
+	else:
+		# The lip sits inside the dark opening of the painted brass slot.
+		tool_mask=box(ui,Rect2(0,442,W,H-442))
+		tool=box(tool_mask,Rect2(0,0,320,121))
+		tool.pivot_offset=Vector2(160,0)
+		picture(tool,PASS,Rect2(0,8,320,121),Color("#13091a85"))
+		ticket(tool,Rect2(0,0,320,0),true,Story.ROUTE if p.read else [],p.read)
+		hotspot(tool,Rect2(0,0,320,121),_slot,"FeedTicket")
+		target=Vector2(672,26)
+		angle=-.045
+		zoom=Vector2(1,.85)
+	tool_mask.clip_contents=true
+	tool.position=start-tool_mask.position-tool.pivot_offset
+	tool.scale=Vector2.ONE*.45
+	tool.rotation=-.21
+	approach=tool.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	approach.tween_property(tool,"position",target,.33)
+	approach.tween_property(tool,"rotation",angle,.33)
+	approach.tween_property(tool,"scale",zoom,.33)
+
+func _finish_approach():
+	if approach and approach.is_running():
+		await approach.finished
 
 func _clear_selection():
 	selected=""
@@ -404,16 +467,15 @@ func _drawer():
 				t.tween_property(st.drawer,"position:y",0.0,.12)
 			return
 		busy=true
-		var key=prop(ui,"key",Rect2(754,610,230,74))
-		key.pivot_offset=Vector2(213,41)
-		key.rotation=-.24
-		var t=key.create_tween().set_trans(Tween.TRANS_SINE)
-		t.tween_property(key,"position",Vector2(782,618),.17)
+		await _finish_approach()
+		var t=tool.create_tween().set_trans(Tween.TRANS_SINE)
+		t.tween_property(tool,"position",Vector2(787,634),.19)
+		t.parallel().tween_property(tool,"rotation",0.0,.16)
 		t.tween_callback(_fx.bind("key"))
-		t.tween_property(key,"rotation",.26,.19)
-		t.tween_property(key,"modulate:a",0.0,.13)
+		t.tween_property(tool,"rotation",.24,.17)
+		t.parallel().tween_property(tool,"scale:y",.48,.17)
+		t.tween_property(tool,"modulate:a",0.0,.12)
 		await t.finished
-		key.queue_free()
 		p.unlocked=true
 		expanded=false
 		_clear_selection()
@@ -513,39 +575,26 @@ func _case():
 	picture(bag,CASE,Rect2(0,0,1152,768))
 	hotspot(bag,Rect2(60,165,1032,567),_try_case.bind(bag))
 	for i in 3:
-		var drum=box(bag,Rect2(343+168*i,388,124,171))
-		drum.clip_contents=true
-		slab(drum,Rect2(0,0,124,171),Color("#201b20"),INVISIBLE,13)
-		var strip=box(drum,Rect2(0,0,124,171))
-		_set_wheel(strip,i)
-		wash(drum,Rect2(0,0,124,171),[Color("#000000dc"),Color("#00000000"),Color("#00000000"),Color("#000000dc")],[0,.31,.69,1],true)
-		hotspot(drum,Rect2(0,0,124,171),_turn.bind(i,strip),"Dial"+str(i))
+		var drum=Dial.new(dials[i])
+		drum.name="Dial"+str(i)
+		drum.position=Vector2(343+168*i,388)
+		drum.changed.connect(_turn.bind(i))
+		bag.add_child(drum)
 	appear(bag)
 
-func _set_wheel(strip:Control,i:int):
-	for n in strip.get_children():
-		n.hide()
-		n.queue_free()
-	strip.position.y=0
-	for j in range(-1,3):
-		txt(strip,str((dials[i]+j+10)%10),Rect2(0,26+j*95,124,112),74,CREAM,true)
-
-func _turn(i:int,strip:Control):
+func _turn(value:int,i:int):
 	if busy: return
-	busy=true
 	_fx("button",-4)
-	var t=strip.create_tween()
-	t.tween_property(strip,"position:y",-95.0,.1)
-	await t.finished
-	dials[i]=(dials[i]+1)%10
-	_set_wheel(strip,i)
+	dials[i]=value
 	if dials==Story.DIGITS:
+		busy=true
+		await get_tree().create_timer(.12).timeout
 		_fx("accept")
 		p.photo=true
 		_save()
 		await get_tree().create_timer(.43).timeout
 		_inspect("photo")
-	busy=false
+		busy=false
 
 func _try_case(bag:Control):
 	_fx("knock",-3)
@@ -604,6 +653,8 @@ func _machine(clear:=true):
 	if selected: expanded=false
 	machine=box(ui,Rect2(546,39,572,858))
 	picture(machine,VAL,Rect2(0,0,572,858))
+	if not p.inserted:
+		glyph(machine,"ticket",Rect2(257,375,58,58),Color("#d8ac6899"))
 	hotspot(machine,Rect2(23,70,525,754),_fx.bind("knock",-6))
 	hotspot(machine,Rect2(88,343,396,109),_slot,"Slot")
 	for i in 6:
@@ -619,21 +670,33 @@ func _slot():
 	if p.inserted:
 		_inspect("ticket")
 		return
-	if selected!="ticket" or not p.read:
+	if selected!="ticket":
 		_wrong()
 		_jostle(machine)
 		return
 	busy=true
+	await _finish_approach()
+	_fx("paper")
+	var t=tool.create_tween().set_trans(Tween.TRANS_SINE)
+	t.tween_property(tool,"rotation",0.0,.13)
+	t.parallel().tween_property(tool,"position:y",-24.0,.22)
+	t.parallel().tween_property(tool,"scale:y",.77,.22)
+	t.tween_interval(.09)
+	if not p.read:
+		t.tween_callback(_fx.bind("reject",-5))
+		t.tween_property(tool,"position:y",26.0,.19)
+		t.parallel().tween_property(tool,"scale:y",.85,.19)
+		t.parallel().tween_property(tool,"rotation",-.045,.19)
+		await t.finished
+		busy=false
+		return
+	t.tween_callback(_fx.bind("button",-4))
+	t.tween_property(tool,"position:y",-60.0,.17)
+	t.tween_interval(.08)
+	t.tween_property(tool,"position:y",-104.0,.19)
+	await t.finished
 	expanded=false
 	selected=""
-	_bag()
-	var pocket=box(machine,Rect2(100,391,372,293))
-	pocket.clip_contents=true
-	var pass_card=ticket(pocket,Rect2(24,85,324,0),true,Story.ROUTE)
-	_fx("paper")
-	var t=pocket.create_tween().set_trans(Tween.TRANS_SINE)
-	t.tween_property(pass_card,"position:y",-125.0,.67)
-	await t.finished
 	p.inserted=true
 	_save()
 	_fx("key",-6)
