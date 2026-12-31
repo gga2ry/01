@@ -162,6 +162,7 @@ func _menu():
 	coin(ui,"sound" if story.sound else "mute",692,468,_toggle_sound,110)
 	coin(ui,"fullscreen",832,468,_full,110)
 	coin(ui,"restart",972,468,_confirm,110)
+	coin(ui,"stages",832,622,_to_gallery,100)
 
 func _confirm():
 	_wipe("confirm",.75)
@@ -792,6 +793,7 @@ func _ending():
 		glyph(g,"check",Rect2(770,378,124,124))
 	coin(g,"return",766,831,_return_to_room,98)
 	coin(g,"restart",898,831,_confirm,98)
+	coin(g,"stages",74,71,_to_gallery,90)
 	appear(g,0,.56)
 
 func _return_to_room():
@@ -803,3 +805,7 @@ func _return_to_room():
 	expanded=false
 	selected=""
 	_room()
+
+func _to_gallery():
+	_save()
+	get_tree().change_scene_to_file("res://rooms/stages.tscn")

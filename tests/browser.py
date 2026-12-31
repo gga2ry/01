@@ -9,6 +9,7 @@ arg = argparse.ArgumentParser(description=__doc__)
 arg.add_argument("html", type=Path)
 arg.add_argument("output", type=Path)
 arg.add_argument("--desktop", action="store_true")
+arg.add_argument("--linked", action="store_true")
 arg.add_argument("--chromium", default="/usr/bin/chromium")
 opt = arg.parse_args()
 opt.output.mkdir(parents=True, exist_ok=True)
@@ -16,7 +17,7 @@ opt.output.mkdir(parents=True, exist_ok=True)
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path != "/Stage01.html":
+        if self.path != "/Stages.html":
             return self.send_error(404)
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -28,7 +29,7 @@ class Page(BaseHTTPRequestHandler):
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/Stage01.html"
+    url = f"http://127.0.0.1:{server.server_port}/Stages.html"
     browser = pw.chromium.launch(executable_path=opt.chromium,
         args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     w, h = (1066, 600) if opt.desktop else (896, 414)
@@ -62,6 +63,60 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         page.wait_for_timeout(ms)
 
     load()
+    shot("00-stages")
+    if opt.linked:
+        tap(817,845,1200)
+        tap(1567,842,1050)
+        tap(162,680,1050)
+        shot("pair-01-change")
+        tap(1567,842,1250)
+        tap(86,845)
+        tap(249,840)
+        tap(626,387,1400)
+        tap(280,403)
+        tap(934,403)
+        shot("pair-02-wash")
+        tap(1256,551,2750)
+        tap(1567,842,1000)
+        tap(965,477,1050)
+        tap(407,840)
+        tap(755,182,1050)
+        tap(86,845)
+        tap(249,840)
+        tap(755,182,1600)
+        shot("pair-03-mirror")
+        tap(1588,74)
+        for y in (430,107,269):
+            tap(1235,y)
+        tap(874,579,1000)
+        tap(249,840)
+        tap(1420,536,1750)
+        shot("pair-04-ticket")
+        load()
+        tap(820,847,1100)
+        shot("pair-05-resume")
+        tap(830,437,2200)
+        shot("pair-06-theatre")
+        # Catch misrouted taps even if the engine reported no script errors.
+        from PIL import Image, ImageChops, ImageStat
+        def frame(name):
+            return Image.open(opt.output/("pair-"+name+".png")).convert("RGB")
+        ticket, resumed = frame("04-ticket"), frame("05-resume")
+        assert max(ImageStat.Stat(ImageChops.difference(ticket,resumed)).mean) < 4, "Interlude did not resume"
+        def sample(img,x,y):
+            x,y=point(x,y)
+            return ImageStat.Stat(img.crop((x-4,y-4,x+4,y+4))).mean
+        # The star stubs on the ticket are red. The curtain is vermilion.
+        r,g,b = sample(ticket,1318,275)
+        assert r>g*1.6 and r>b*1.6, "No theatre ticket"
+        r,g,b = sample(frame("06-theatre"),352,250)
+        assert r>g*2 and r>b*2, "No theatre curtain"
+        assert requests == [url, url], requests
+        assert not errors, errors
+        ctx.close()
+        browser.close()
+        raise SystemExit(0)
+    tap(1437,80,1100)
     shot("01-room")
     tap(75, 71)
     shot("02-menu")
@@ -77,6 +132,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
     shot("05-collapsed")
     # Capture the inventory after reloading the same document.
     load()
+    tap(1437,80,1100)
     tap(86, 845)
     shot("06-resume")
     tap(86, 845)

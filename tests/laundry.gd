@@ -1,0 +1,66 @@
+extends "res://tests/route_base.gd"
+
+func _wash():
+	await select("coin")
+	await tap(626,387)
+	require(game.detail=="cycle" and not game.has_item("coin"), "One coin powers all three dials")
+	await tap(288,667) # Back across midnight.
+	require(game.state.get("coast_hands",[])==[11,0,0], "Hour wraps backwards")
+	await tap(456,667)
+	require(game.state.get("coast_hands",[])==[0,0,0], "Hour wraps forwards")
+	await tap(280,403)
+	await tap(934,403)
+	await tap(1310,347)
+	require(not game.has_item("towel"), "No wash for incorrect seconds")
+	await shot("A-wash")
+	await tap(1256,551)
+	require(game.has_item("towel") and game.state.get("coast_wash",false), "Clean linen collected")
+
+func _mirror():
+	await tap(965,477)
+	await select("towel")
+	await tap(755,182)
+	require(game.has_item("towel") and not game.state.get("coast_clean",false), "Dry mirror preserves towel")
+	await select("spray")
+	await tap(755,182)
+	require(game.state.get("coast_mist",false) and not game.has_item("spray"), "Spray applied")
+	await select("towel")
+	await tap(755,182)
+	require(game.detail=="reflection" and not game.has_item("towel"), "Mirror reveals its reflection")
+	await shot("B-reflection")
+	await tap(1588,74)
+	for y in [107,269,430]: await tap(1235,y)
+	require(not game.state.get("coast_drawer",false), "Wrong portrait sequence resets")
+	for y in [430,107,269]: await tap(1235,y)
+	require(game.state.get("coast_drawer",false), "Portrait latch released")
+	await tap(874,579)
+	require(game.has_item("key"), "Key in drawer")
+	await select("key")
+	await tap(1420,536)
+
+func solo_a():
+	await tap(1590,571)
+	require(game.has_item("coin"), "Local change")
+	await _wash()
+	await select("towel")
+	await tap(233,360)
+
+func solo_b():
+	await tap(1055,575)
+	require(game.has_item("towel"), "Local linen")
+	await _mirror()
+
+func both_ab():
+	await tap(1590,571)
+	require(game.detail=="change" and not game.has_item("coin"), "No free change on paired route")
+	await tap(1588,74)
+	await move_room()
+	await tap(1055,575)
+	require(not game.has_item("towel"), "No spare linen on paired route")
+	await tap(1588,74)
+	await tap(162,680)
+	require(game.has_item("coin"), "Change under barber's newspaper")
+	await move_room()
+	await _wash()
+	await move_room()
+	await _mirror()
