@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drq2u1wierx1f"
-path="res://.godot/imported/reunion.png-dbd308a22d98e27df9ac2595ce7a5650.ctex"
+uid="uid://dgu32s7ojc3yv"
+path="res://.godot/imported/props_E.png-952bd37f7c8a3a5e53bb7bbd24aac9c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://rooms/art/reunion.png"
-dest_files=["res://.godot/imported/reunion.png-dbd308a22d98e27df9ac2595ce7a5650.ctex"]
+source_file="res://rooms/art/props_E.png"
+dest_files=["res://.godot/imported/props_E.png-952bd37f7c8a3a5e53bb7bbd24aac9c8.ctex"]
 
 [params]
 

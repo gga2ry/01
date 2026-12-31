@@ -1,5 +1,5 @@
 extends RefCounted
-## Content for one pair. All mutable puzzle state lives in the active save slot.
+## Room controller. All mutable puzzle state lives in its own save entry.
 var g
 
 func _init(game):

@@ -1,22 +1,41 @@
 extends RefCounted
-## Original illustrations, atlas regions in native pixels. Never stretch a prop.
-const SHEET = preload("res://rooms/art/objects.png")
+## A logical item can look entirely different in another room. These are
+## native-pixel atlas coordinates, with a gutter for minification.
+const EDGES = preload("res://rooms/edges.gdshader")
 const RECTS = {
-	"coin":Rect2(40,48,287,292), "towel":Rect2(357,51,342,294),
-	"spray":Rect2(747,22,303,322), "paper_moon":Rect2(34,398,299,304),
-	"spool":Rect2(412,393,254,317), "balloon":Rect2(777,378,229,373),
-	"hat":Rect2(14,755,345,304), "button":Rect2(384,757,289,293),
-	"butterfly":Rect2(692,768,386,285), "pin":Rect2(32,1086,291,335),
-	"needle":Rect2(350,1086,304,338), "pass":Rect2(678,1133,397,248),
-	"key":Rect2(171,976,866,278)
+	"A":{"coin":Rect2(198,64,569,593), "towel":Rect2(1131,68,855,597)},
+	"B":{"spray":Rect2(111,90,473,590), "towel":Rect2(596,318,582,353),
+		"key":Rect2(145,800,952,346)},
+	"C":{"spool":Rect2(263,35,488,456), "paper_moon":Rect2(817,26,449,461),
+		"pass":Rect2(231,520,1054,491)},
+	"D":{"spool":Rect2(117,169,399,316), "hat":Rect2(677,119,528,384),
+		"balloon":Rect2(214,655,203,583), "key":Rect2(652,813,568,228)},
+	"E":{"spool":Rect2(46,94,464,364), "button":Rect2(592,93,344,348),
+		"butterfly":Rect2(999,56,501,401), "pin":Rect2(91,529,373,436),
+		"needle":Rect2(1005,525,472,450)},
+	"F":{"button":Rect2(116,151,395,399), "key":Rect2(925,154,1123,389)}
 }
+static var masks := {}
 
 static func place(ui, parent:Control, id:String, dest:Rect2) -> TextureRect:
 	var a = AtlasTexture.new()
-	a.atlas = ui.PROPS if id=="key" else SHEET
-	a.region = RECTS[id]
+	a.atlas = ui.texture("props_"+ui.room)
+	a.region = RECTS[ui.room][id]
 	a.filter_clip = true
-	var art = ui.picture(parent, a, dest)
+	var art = ui.picture(parent,a,dest)
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if ui.room=="E" or id=="spray":
+		var edges=ShaderMaterial.new()
+		edges.shader=EDGES
+		edges.set_shader_parameter("felt",ui.room=="E")
+		art.material=edges
 	return art
+
+static func mask_for(room:String,id:String,tex:Texture2D) -> BitMap:
+	var name=room+"/"+id
+	if not masks.has(name):
+		var mask=BitMap.new()
+		mask.create_from_image_alpha(tex.get_image(),.50 if room=="E" else .28)
+		masks[name]=mask
+	return masks[name]

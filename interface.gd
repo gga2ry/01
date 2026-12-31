@@ -94,10 +94,13 @@ func txt(parent,msg:String,r:Rect2,px:int,hue:=CREAM,serif:=false,align:=HORIZON
 class Target extends Button:
 	var kind: String
 	var outline: PackedVector2Array
+	var mask: BitMap
 
 	func _has_point(point:Vector2) -> bool:
-		return Rect2(Vector2.ZERO,size).has_point(point) and (
-			outline.is_empty() or Geometry2D.is_point_in_polygon(point,outline))
+		if not Rect2(Vector2.ZERO,size).has_point(point): return false
+		if mask:
+			return mask.get_bitv(Vector2i(point/size*Vector2(mask.get_size())))
+		return outline.is_empty() or Geometry2D.is_point_in_polygon(point,outline)
 
 func cursor_item() -> String:
 	return ""

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://buq5b6gx5xjdl"
-path="res://.godot/imported/objects.png-1060c8a54fb67aea53ba361181a90536.ctex"
+uid="uid://bgauyx6sx4qsn"
+path="res://.godot/imported/props_B.png-311c6f46e18f9d6fd2faebaf8720fff8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://rooms/art/objects.png"
-dest_files=["res://.godot/imported/objects.png-1060c8a54fb67aea53ba361181a90536.ctex"]
+source_file="res://rooms/art/props_B.png"
+dest_files=["res://.godot/imported/props_B.png-311c6f46e18f9d6fd2faebaf8720fff8.ctex"]
 
 [params]
 

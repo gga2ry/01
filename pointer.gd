@@ -73,7 +73,7 @@ func _show(id:String,flip:bool):
 		art.flip_h=flip
 	else:
 		art=game.box(self,Rect2(0,0,72,66))
-		if ITEMS.RECTS.has(id):
+		if "room" in game and ITEMS.RECTS.has(game.room):
 			ITEMS.place(game,art,id,Rect2(0,0,72,66))
 		else:
 			game.thumb(art,id,Rect2(0,0,72,66))

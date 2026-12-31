@@ -24,21 +24,71 @@ func _load():
 	await create_timer(.25).timeout
 
 func _picker():
-	if game.slot:
-		await panel.tap(75,71)
-		await panel.tap(622,468)
-	panel.require(game.slot=="","Picker accessible")
+	await panel.tap(75,71)
+	await panel.tap(622,468)
+	await create_timer(.22).timeout
+	panel.require(not game.room and not game.cursor_item(),"Back to gallery without a held prop")
 
-func _select(slot:String):
-	var linked = slot.length()>1
-	if game.paired!=linked:
-		await panel.tap(186 if linked else 350,80)
-		await create_timer(.22).timeout
-	var button = game.page.find_child(slot,true,false)
+func _select(id:String):
+	var button = game.page.find_child(id,true,false)
 	var p = button.get_global_rect().get_center()
 	await panel.tap(roundi(p.x),roundi(p.y))
 	await create_timer(.28).timeout
-	panel.require(game.slot==slot,"Opened "+slot)
+	panel.require(game.room==id,"Opened "+id)
+
+func _check_art():
+	var count=0
+	for room in game.ROOMS:
+		var sheet=game.texture("props_"+room)
+		var bounds=Rect2(Vector2.ZERO,sheet.get_size())
+		for id in game.Items.RECTS[room]:
+			var a=AtlasTexture.new()
+			a.atlas=sheet
+			a.region=game.Items.RECTS[room][id]
+			var mask=game.Items.mask_for(room,id,a)
+			var size=mask.get_size()
+			var clear=true
+			for p in [Vector2i.ZERO,Vector2i(size.x-1,0),Vector2i(0,size.y-1),size-Vector2i.ONE]:
+				clear=clear and not mask.get_bitv(p)
+			panel.require(bounds.encloses(a.region) and Vector2(size)==a.region.size and clear and mask.get_true_bit_count()>0,
+				room+" cutout "+id)
+			count+=1
+	panel.require(count==19,"All 19 room-specific cutouts")
+
+func _check_save():
+	await _select("B")
+	await panel.tap(75,71)
+	await panel.tap(762,468)
+	panel.require(not game.preferences.sound,"Mute")
+	await panel.tap(1588,74)
+	await panel.scene(965,477)
+	await panel.select("spray")
+	panel.require(not game.expanded and game.sel=="spray","Selection folds the bag")
+	panel.require(game.pocket.find_child("BagCount",true,false).text=="1","Count replaces notification dot")
+	await panel.tap(320,844)
+	panel.require(game.sel=="spray" and not game.detail,"Empty floor keeps the item selected")
+	await panel.tap(86,845)
+	await panel.tap(249,717)
+	panel.require(game.overlay=="inspect","Inventory magnifier")
+	await panel.shot("B-spray")
+	await _load()
+	await _select("B")
+	panel.require(not game.preferences.sound and game.inventory==["spray"],"Reload sound and bag")
+	await _picker()
+	await _select("A")
+	panel.require(not game.inventory,"No item leakage")
+	await _picker()
+	await _select("B")
+	await panel.tap(75,71)
+	await panel.tap(1042,468)
+	await panel.tap(748,558)
+	panel.require(game.has_item("spray"),"Rejected restart keeps inventory")
+	await panel.tap(75,71)
+	await panel.tap(1042,468)
+	await panel.tap(916,558)
+	panel.require(not game.inventory and game.room=="B","Restart clears current room")
+	await create_timer(.26).timeout
+	await _picker()
 
 func _run():
 	var args = OS.get_cmdline_user_args()
@@ -46,7 +96,7 @@ func _run():
 		printerr("Refusing to touch user saves. Use XDG_DATA_HOME ending with stages-test and pass -- --test-save.")
 		quit(2)
 		return
-	for path in ["user://room.cfg","user://stages.cfg"]:
+	for path in ["user://room.cfg","user://rooms.cfg"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if args.size()>1:
@@ -57,82 +107,38 @@ func _run():
 	var felt = Felt.new()
 	suite = [panel,coast,paper,felt]
 	await _load()
-	panel.require(game.paired and game.slot=="","Default scene shows all three linked pairs")
+	panel.require(game.page.find_children("*","Button",true,false).size()==7 and game.page.has_node("Cabin"),"Six rooms and cabin")
+	game.start("AB")
+	game.start("ABCDEF")
+	panel.require(not game.room,"Retired routes cannot start")
 	await panel.shot("gallery")
-	await _select("AB")
-	await panel.tap(75,71)
-	await panel.tap(762,468)
-	panel.require(not game.preferences.sound,"mute")
-	await panel.tap(1588,74)
-	await panel.move_room()
-	await panel.tap(162,680)
-	await panel.select("coin")
-	panel.require(not game.expanded and game.sel=="coin","Selection folds the bag")
-	panel.require(game.pocket.find_child("BagCount",true,false).text=="1","Count replaces notification dot")
-	await panel.tap(320,844)
-	panel.require(game.sel=="coin" and not game.detail,"Empty floor keeps the item selected")
-	await panel.tap(86,845)
-	await panel.tap(249,717)
-	panel.require(game.overlay=="inspect","Inventory magnifier")
-	await _load()
-	await _select("AB")
-	panel.require(not game.preferences.sound and game.room=="B" and game.has_item("coin"),"Reload partner, sound and bag")
-	await _picker()
-	await _select("A")
-	panel.require(not game.inventory,"No coin leaked to A")
-	await _picker()
-	await panel.shot("singles")
-	await _select("AB")
-	await panel.tap(75,71)
-	await panel.tap(1042,468)
-	await panel.tap(748,558)
-	panel.require(game.has_item("coin"),"Rejected restart keeps inventory")
-	await panel.tap(75,71)
-	await panel.tap(1042,468)
-	await panel.tap(916,558)
-	panel.require(not game.inventory and game.room=="A","Pair reset")
-	await _picker()
-	var cases = {"A":coast.solo_a,"B":coast.solo_b,"C":paper.solo_c,"D":paper.solo_d,"E":felt.solo_e,"F":felt.solo_f,
-		"AB":coast.both_ab,"CD":paper.both_cd,"EF":felt.both_ef}
+	_check_art()
+	await _check_save()
+	var cases = {"A":coast.solo_a,"B":coast.solo_b,"C":paper.solo_c,"D":paper.solo_d,"E":felt.solo_e,"F":felt.solo_f}
 	for id in cases:
+		var test=cases[id].get_object()
+		test.frames_seen.clear()
+		test.lights_seen.clear()
 		await _select(id)
 		await panel.shot("start-"+id)
 		await cases[id].call()
-		panel.require(game.phase=="done",id+" complete")
+		panel.require(game.phase=="done" and not game.cursor_item(),id+" complete")
+		panel.require(test.frames_seen.size()>=3 and test.lights_seen.size()>=3,
+			"%s framing and lighting transitions (%d views / %d tints)" % [id,test.frames_seen.size(),test.lights_seen.size()])
 		await panel.shot("end-"+id)
 		await panel.tap(763,833)
 		await create_timer(.20).timeout
-		panel.require(not game.slot,"Back from "+id)
-	await _select("ABCDEF")
-	for id in game.DUOS:
-		panel.require(game.room==id[0],"Arrived in "+id)
-		if id=="CD":
-			panel.require(game.inventory==["pass"],"The striped towel contains a theatre ticket")
-			await panel.tap(640,402)
-			await panel.select("pass")
-			await panel.tap(635,582)
-			panel.require(not game.inventory and not game.detail,"Admit the fox")
-		elif id=="EF":
-			panel.require(game.inventory==["spool"] and game.state.thread,"Thread carries over from the print")
-		await cases[id].call()
-		if id=="EF": break
-		panel.require(game.phase=="passage","Reached interlude "+id)
-		await panel.shot("after-"+id)
-		await _load()
-		await _select("ABCDEF")
-		panel.require(game.phase=="passage","Resumed interlude "+id)
-		await panel.tap(822,445)
-	panel.require(game.phase=="done","All six rooms, continuous")
+		panel.require(not game.room,"Back from "+id)
 	await _load()
-	await _select("ABCDEF")
+	await panel.shot("gallery-clear")
+	await _select("F")
 	panel.require(game.phase=="done","Reopen ending")
 	await panel.tap(901,833)
 	await panel.tap(916,558)
-	panel.require(game.room=="A" and not game.inventory,"Reset complete run")
-	await _picker()
-	for id in cases:
+	panel.require(game.room=="F" and game.phase=="play" and not game.inventory and not game.state,"Restart from ending")
+	for id in ["A","B","C","D","E"]:
 		panel.require(game.journal.get_value(id,"progress").phase=="done","Other slots preserved "+id)
 	game.queue_free()
 	await process_frame
-	print("COMPLETE all routes")
+	print("COMPLETE all six independent rooms")
 	quit()

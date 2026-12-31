@@ -10,7 +10,7 @@ arg = argparse.ArgumentParser(description=__doc__)
 arg.add_argument("html", type=Path)
 arg.add_argument("output", type=Path)
 arg.add_argument("--desktop", action="store_true")
-arg.add_argument("--linked", action="store_true")
+arg.add_argument("--rooms", action="store_true")
 arg.add_argument("--chromium", default="/usr/bin/chromium")
 opt = arg.parse_args()
 opt.output.mkdir(parents=True, exist_ok=True)
@@ -81,72 +81,70 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
 
     load()
     shot("00-stages")
-    if opt.linked:
-        tap(817,845,1200)
+    if opt.rooms:
+        # Solve the barber shop, first restarting the browser with a stocked bag.
         if opt.desktop:
-            hover(1550,104,"hover-inspect",True)
-            hover(1567,842,"hover-travel",True)
-        tap(1567,842,1050)
+            hover(832,220,"hover-room",True)
+        tap(832,220,1200)
         if opt.desktop:
             hover(719,509,"hover-cup",False)
             tap(719,509)
-            hover(162,680,"hover-take",True)
-        tap(162,680,1050)
-        shot("pair-01-change")
-        tap(1567,842,1250)
-        tap(86,845)
-        tap(249,840)
-        if opt.desktop:
-            hover(626,387,"hover-coin",False)
-            hover(910,805,"hover-coin-floor",False)
-        tap(626,387,1400)
-        if opt.desktop:
-            hover(345,386,"hover-hand",True)
-        tap(280,403)
-        tap(934,403)
-        shot("pair-02-wash")
-        tap(1256,551,2750)
-        tap(1567,842,1000)
+            hover(965,477,"hover-take",True)
+        tap(1055,575)
+        tap(1058,566,1050)
         tap(965,477,1050)
         tap(86,845)
-        tap(407,840)
-        tap(755,182,1050)
-        tap(86,845)
-        tap(249,840)
-        tap(755,182,1600)
-        shot("pair-03-mirror")
-        tap(1588,74)
-        for y in (430,107,269):
-            tap(1235,y)
-        tap(874,579,1000)
-        tap(86,845)
-        tap(249,840)
-        tap(1420,536,1750)
-        shot("pair-04-ticket")
+        shot("room-01-bag")
         load()
-        tap(820,847,1100)
-        shot("pair-05-resume")
-        tap(830,437,2200)
-        shot("pair-06-theatre")
-        # Catch misrouted taps even if the engine reported no script errors.
+        tap(832,220,1200)
+        tap(86,845)
+        shot("room-02-resume")
+        tap(407,840)
+        if opt.desktop:
+            hover(755,182,"hover-held-spray",False)
+            hover(910,805,"hover-held-on-floor",False)
+        tap(755,182,1800)
+        if opt.desktop:
+            hover(755,182,"hover-inspect",True)
+        tap(755,182)
+        tap(86,845)
+        tap(249,840)
+        tap(842,456,1900)
+        shot("room-03-mirror")
+        tap(1588,74,1100)
+        # Screen positions after the different camera moves.
+        for y in (471,117,295):
+            tap(1194,y)
+        page.wait_for_timeout(950)
+        shot("room-04-key")
+        tap(824,515,1700)
+        tap(86,845)
+        tap(249,840)
+        tap(1397,587,1800)
+        shot("room-05-finished")
+        tap(763,833,1100)
+        shot("room-06-gallery")
+
         def frame(name):
-            return Image.open(opt.output/("pair-"+name+".png")).convert("RGB")
-        ticket, resumed = frame("04-ticket"), frame("05-resume")
-        assert max(ImageStat.Stat(ImageChops.difference(ticket,resumed)).mean) < 4, "Interlude did not resume"
-        def sample(img,x,y):
+            return Image.open(opt.output/(name+".png")).convert("RGB")
+        def sample(img,x,y,r=5):
             x,y=point(x,y)
-            return ImageStat.Stat(img.crop((x-4,y-4,x+4,y+4))).mean
-        # The star stubs on the ticket are red. The curtain is vermilion.
-        r,g,b = sample(ticket,1318,275)
-        assert r>g*1.6 and r>b*1.6, "No theatre ticket"
-        r,g,b = sample(frame("06-theatre"),352,250)
-        assert r>g*2 and r>b*2, "No theatre curtain"
+            return ImageStat.Stat(img.crop((x-r,y-r,x+r,y+r))).mean
+        bag, resumed = frame("room-01-bag"), frame("room-02-resume")
+        assert max(ImageStat.Stat(ImageChops.difference(bag,resumed)).mean)<4, "Bag did not resume"
+        assert min(sample(bag,249,842))>135, "No towel"
+        # Look for the red completion seal and the restored gallery.
+        r,g,b=sample(frame("room-05-finished"),1370,713)
+        assert min(r,g,b)>170, "Missing completion card"
+        gallery=frame("room-06-gallery")
+        r,g,b=sample(gallery,1039,355,9)
+        assert r>g*1.35 and r>b*1.35, "Missing saved completion seal"
         assert requests == [url, url], requests
         assert not errors, errors
         ctx.close()
         browser.close()
         raise SystemExit(0)
-    tap(1437,80,1100)
+    tap(832,840,1100)
     shot("01-room")
     tap(75, 71)
     shot("02-menu")
@@ -163,7 +161,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
     shot("05-collapsed")
     # Capture the inventory after reloading the same document.
     load()
-    tap(1437,80,1100)
+    tap(832,840,1100)
     tap(86, 845)
     shot("06-resume")
     tap(86, 845)

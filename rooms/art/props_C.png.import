@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1uicor52pc0e"
-path="res://.godot/imported/passage_de.png-5de6c2380360ebef9ce81d69869443c7.ctex"
+uid="uid://isrnnmqqis2h"
+path="res://.godot/imported/props_C.png-d35d143524827d3a60285ae2415dbda4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://rooms/art/passage_de.png"
-dest_files=["res://.godot/imported/passage_de.png-5de6c2380360ebef9ce81d69869443c7.ctex"]
+source_file="res://rooms/art/props_C.png"
+dest_files=["res://.godot/imported/props_C.png-d35d143524827d3a60285ae2415dbda4.ctex"]
 
 [params]
 
