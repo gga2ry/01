@@ -30,7 +30,23 @@ func solo_c():
 	require(game.detail=="rig" and game.pointer_at(Vector2(793,620))=="action","C • pulley opens its crank")
 	await select("spool")
 	await tap(793,620)
-	require(game.state.get("c_reel",false) and not game.detail,"C • fit reel in close-up")
+	require(game.state.get("c_reel",false) and game.detail=="ropes","C • fitted reel reveals disconnected ropes")
+	require(game.pointer_at(Vector2(741,229))=="action" and game.pointer_at(Vector2(843,401))=="default",
+		"C • only the circular insets turn")
+	await shot("C-ropes")
+	await tap(953,229)
+	await tap(741,229)
+	require(game.state.c_turns==[0,2,3] and game.pointer_at(Vector2(741,229))=="default",
+		"C • aligned wheel locks, wrong orientation remains adjustable")
+	await tap(1588,74)
+	await revisit()
+	await scene(1385,655)
+	require(game.detail=="ropes" and not game.state.get("c_cued",false),
+		"C • a disconnected crank cannot start the show")
+	await tap(953,229)
+	await tap(953,229)
+	await tap(863,517)
+	require(not game.detail and game.state.c_turns==[0,0,0],"C • all three ropes now meet their ends")
 	require(game.pointer_at(at(576,615))=="default" and game.pointer_at(at(1385,655))=="action",
 		"C • wind the crank before the footlights become active")
 	await scene(1385,655)
@@ -108,8 +124,25 @@ func solo_d():
 	await select("hat")
 	await scene(1083,599)
 	await _photograph(3)
-	require(game.pointer_at(at(510,440))=="default" and game.pointer_at(at(90,446))=="take",
-		"D • camera retires and key develops under the safelight")
+	require(game.pointer_at(at(510,440))=="default" and game.pointer_at(at(90,446))=="inspect",
+		"D • exposed film reaches the tray before the key")
+	await scene(90,446)
+	require(game.detail=="proof" and not game.has_item("key"),"D • inspect the contact sheet")
+	await tap(832,330)
+	await tap(832,330)
+	require(game.state.d_order==[2,0,1],"D • setting a strip back is reversible")
+	await tap(832,330)
+	await tap(1060,330)
+	require(game.state.d_order==[2,1,0] and game.detail=="proof" and not game.has_item("key"),
+		"D • the wrong order cannot develop a key")
+	await shot("D-contact")
+	await tap(1588,74)
+	await revisit()
+	await scene(90,446)
+	await tap(604,330)
+	await tap(1060,330)
+	require(game.state.d_order==[0,1,2] and not game.detail and game.pointer_at(at(90,446))=="take",
+		"D • the joined contact print reveals the key")
 	await shot("D-darkroom")
 	await scene(90,446)
 	require(game.has_item("key") and game.pointer_at(at(1500,431))=="travel","D • key reveals exit")

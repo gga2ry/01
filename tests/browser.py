@@ -10,7 +10,9 @@ arg = argparse.ArgumentParser(description=__doc__)
 arg.add_argument("html", type=Path)
 arg.add_argument("output", type=Path)
 arg.add_argument("--desktop", action="store_true")
-arg.add_argument("--rooms", action="store_true")
+route = arg.add_mutually_exclusive_group()
+route.add_argument("--rooms", action="store_true")
+route.add_argument("--sewing", action="store_true")
 arg.add_argument("--chromium", default="/usr/bin/chromium")
 opt = arg.parse_args()
 opt.output.mkdir(parents=True, exist_ok=True)
@@ -81,6 +83,53 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
 
     load()
     shot("00-stages")
+    if opt.sewing:
+        tap(832,590,1100)
+        tap(1433,833,1600)
+        tap(86,845)
+        tap(249,840)
+        tap(1024,370,1750)
+        tap(1059,148,900)
+        for y in (231,569,400,569):
+            tap(446,y)
+        page.wait_for_timeout(950)
+        tap(806,688,800)
+        for x in (934,1072,1210):
+            tap(x,436)
+        shot("tray")
+        # Off-center press alongside the narrow needle. The old transparent
+        # region dismissed the entire box. Try the other order on touch.
+        first, second = (1050,644) if touch else (644,1050)
+        tap(first,462,900)
+        tap(832,430)
+        shot("one")
+        load()
+        tap(832,590,1100)
+        tap(806,688,800)
+        shot("restored")
+        tap(second,462,1000)
+        shot("both")
+        tap(1588,74)
+        tap(86,845)
+        shot("bag")
+
+        def slot_change(a, b, x):
+            center = 1007 if x==1050 else 644
+            rect = (*point(center-110,360), *point(center+110,565))
+            a,b = [Image.open(opt.output/(name+".png")).convert("RGB").crop(rect)
+                   for name in (a,b)]
+            return max(ImageStat.Stat(ImageChops.difference(a,b)).mean)
+
+        for x in (first, second):
+            assert slot_change("tray","both",x)>15, "Missing checkmark"
+            assert slot_change("one","restored",x)<5, "Box failed to resume"
+        assert slot_change("tray","one",second)<5, "Remaining item disappeared"
+        assert slot_change("one","both",first)<5, "First item returned"
+        assert requests == [url, url], requests
+        assert not errors, errors
+        ctx.close()
+        browser.close()
+        raise SystemExit(0)
     if opt.rooms:
         # Solve the barber shop, first restarting the browser with a stocked bag.
         if opt.desktop:
@@ -91,6 +140,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
             tap(719,509)
             hover(965,477,"hover-take",True)
         tap(1055,575)
+        for y in (363,463,463,662,562,662):
+            tap(832,y)
+        page.wait_for_timeout(900)
         tap(1058,566,1050)
         tap(965,477,1050)
         tap(86,845)

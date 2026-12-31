@@ -46,7 +46,7 @@ func tap(x:int,y:int):
 		lights_seen[shot_data.tint]=true
 		if game.sel and game.selected_tile is TextureRect:
 			var art=game.selected_tile.texture
-			if art.atlas!=game.texture("props_"+game.room) or art.region!=game.Items.RECTS[game.room][game.sel]:
+			if art.atlas!=game.texture(game.Items.sheet(game.room,game.sel)) or art.region!=game.Items.RECTS[game.room][game.sel]:
 				require(false,"Wrong room art for "+game.sel)
 
 func select(id:String):

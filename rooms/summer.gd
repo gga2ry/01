@@ -58,7 +58,12 @@ func paint():
 func _lamplight():
 	var warm := Color(1.19,1.08,.94)
 	var dusk := Color(.76,.72,.79)
-	if v("mended"):
+	if v("pocket_lock") and not g.has_item("door_key") and g.phase=="play":
+		if g.has_item("carrot") or v("carrot_set"):
+			g.look(Vector2(1030,410),1.10,dusk,Vector2(1064,395),warm,650)
+		else:
+			g.look(Vector2(872,386),1.06,dusk,Vector2(687,161),warm,620)
+	elif v("mended"):
 		g.look(Vector2(1165,443),1.06,Color(.95,.91,.92),Vector2(1480,427),warm,630)
 	elif not v("eye"):
 		var focus := Vector2(1052,306) if v("off_rug") else Vector2(1425,802)
@@ -76,8 +81,14 @@ func _lamplight():
 func _daylight():
 	var blue := Color(.65,.73,.89)
 	var gold := Color(1.23,1.13,.94)
-	if v("drawer"):
+	if g.has_item("door_key") or g.phase=="done":
 		g.look(Vector2(1180,421),1.08,Color(.97,.97,1),Vector2(1582,485),gold,635)
+	elif v("drawer") and _wings_complete():
+		g.look(Vector2(866,653),1.14,Color(.76,.73,.77),Vector2(822,702),gold,375)
+	elif v("drawer"):
+		g.look(Vector2(1038,484),1.08,Color(.82,.83,.88),Vector2(1380,337),gold,510)
+	elif g.has_item("key"):
+		g.look(Vector2(917,552),1.07,Color(.69,.74,.86),Vector2(830,678),gold,445)
 	elif v("eclipse"):
 		g.look(Vector2(786,659),1.13,Color(.52,.61,.78),Vector2(801,638),gold,455)
 	elif v("loaded") or g.has_item("button"):
@@ -109,21 +120,28 @@ func _glow(center:Vector2, radius:float, hue:Color):
 func detail(id:String):
 	match id:
 		"toy": _toy()
+		"back": _back()
 		"threads": _threads()
 		"case": _case()
 		"jars": _jars()
 		"minerals": _minerals()
 		"sun": _sun()
+		"wings": _wing_tray()
+		"collection": _collection()
 
 func act(id:String):
 	# A held tool is an attempt to use it. Don't open an unrelated view
 	# or replace the selection with another pickup on a miss.
-	if g.sel and id not in ["toy","eye","belly","orrery","insert","drawer","workshop_exit","lab_exit"]:
+	if id in ["case","patch","pin"]:
+		g.sel=""
+	elif g.sel and id not in ["toy","eye","belly","pocket","orrery","insert","drawer","workshop_exit","lab_exit"]:
 		g.no()
 		return
 	match id:
 		"toy":
-			if g.sel in ["button","butterfly","needle"]:
+			if v("pocket_lock"):
+				g.open("back")
+			elif g.sel in ["button","butterfly","needle"]:
 				await _fit(g.sel)
 			elif g.sel:
 				g.no()
@@ -144,12 +162,21 @@ func act(id:String):
 		"case": g.open("case")
 		"patch":
 			g.state.patch_taken=true
-			g.give("butterfly",Vector2(644,462))
+			g.give("butterfly",Vector2(644,462),true)
 		"pin":
 			g.state.pin_taken=true
-			g.give("pin",Vector2(1007,462))
+			g.give("pin",Vector2(1007,462),true)
+		"carrot": g.give("carrot",Vector2(685,153))
+		"pocket": await _fill_pocket()
+		"pocket_key":
+			await g.give("door_key",Vector2(836,305))
+			g.open("")
 		"workshop_exit":
-			if v("mended",false): g.win()
+			if g.sel=="door_key":
+				await g.use_item(Vector2(1492,441))
+				g.fx("door")
+				g.win()
+			elif v("mended") and not v("pocket_lock"): g.win()
 			else: g.no()
 		"mineral_lock": g.open("minerals")
 		"lamp":
@@ -172,13 +199,20 @@ func act(id:String):
 				g.fx("drawer")
 				g.refresh()
 			else: g.no()
+		"wings","collection": g.open(id)
+		"door_key": g.give("door_key",Vector2(820,700))
 		"lab_exit":
-			if not v("drawer",false): g.no()
-			else: g.win()
+			if g.sel!="door_key":
+				g.no()
+				return
+			await g.use_item(Vector2(1575,482))
+			g.fx("door")
+			g.win()
 		_:
-			if id.begins_with("swap"): _swap(int(id.right(1)))
+			if id.begins_with("wing_tile"): _fit_wing(int(id.right(1)))
+			elif id.begins_with("swap"): _swap(int(id.right(1)))
 			elif id.begins_with("catch"): _turn_catch(int(id.right(1)))
-			elif id.begins_with("stitch"): _stitch(int(id.right(1)))
+			elif id.begins_with("stitch"): await _stitch(int(id.right(1)))
 			elif id.begins_with("jar"): _arrange(int(id.right(1)))
 			elif id.begins_with("lift"):
 				g.state.shelf.remove_at(int(id.right(1)))
@@ -212,7 +246,7 @@ func _workshop():
 		# The other side of the carpet has the same concentric weave.
 		_fabric(Rect2(1392,769,108,44),Rect2(1392,801,108,78),Vector2(.10,.10)).flip_v=true
 	_repair_layer(Vector2.ZERO,E_SCALE)
-	if not v("mended",false):
+	if not v("mended") or (v("pocket_lock") and not g.has_item("door_key")):
 		# Follow both ears, the notch at the neck and the feet. The wall,
 		# pin cushion and mannequin are separate from the stuffed toy.
 		g.shape("toy",[874,391,884,354,915,309,943,290,980,267,1024,262,
@@ -233,8 +267,77 @@ func _workshop():
 		if not v("unboxed"):
 			g.shape("case",[199,368,219,334,238,335,241,314,263,307,283,334,
 				294,374,288,394,297,404,289,449,223,454,206,408,209,395],"inspect")
-	g.shape("workshop_exit",[1435,83,1664,72,1664,685,1435,678],"travel" if v("mended",false) else "action")
-	if v("mended",false): _unlatched(1492,441)
+	# Completed saves from before the pocket puzzle keep their unlatched door.
+	var unlock= (v("mended") and not v("pocket_lock")) or g.has_item("door_key")
+	g.shape("workshop_exit",[1435,83,1664,72,1664,685,1435,678],"travel" if unlock else "action")
+	if unlock: _unlatched(1492,441)
+	if g.has_item("carrot") or v("carrot_set"):
+		_empty_hoop()
+	elif v("pocket_lock"):
+		g.shape("carrot",[642,83,658,80,670,90,678,67,695,66,701,94,
+			718,83,732,88,733,111,706,133,717,152,687,238,678,236,654,153,
+			660,131,636,110],"take")
+
+func _empty_hoop():
+	# Sample the plain linen to the left of the appliqué. The leaves and
+	# the tapered root occupy separate areas inside the stitched border.
+	var src=Rect2(627,61,119,184)
+	var plate=g.crop("E",src,Rect2(src.position*E_SCALE,src.size*E_SCALE))
+	var shader=Shader.new()
+	shader.code="""
+shader_type canvas_item;
+void fragment(){
+	vec2 p=UV/TEXTURE_PIXEL_SIZE;
+	float leaves=length((p-vec2(683.0,99.0))/vec2(56.0,35.0));
+	float root=length((p-vec2(683.0,165.0))/vec2(36.0,77.0));
+	float mask=1.0-smoothstep(.94,1.03,min(leaves,root));
+	vec2 axis=mat2(vec2(.92,.39),vec2(-.39,.92))*p;
+	vec2 tile=vec2(34.0,67.0);
+	vec2 src=vec2(612.0,123.0)+abs(mod(axis,tile*2.0)-tile);
+	vec3 cloth=textureLod(TEXTURE,src*TEXTURE_PIXEL_SIZE,0.0).rgb;
+	COLOR=vec4(cloth,mask);
+}
+"""
+	var mat=ShaderMaterial.new()
+	mat.shader=shader
+	plate.material=mat
+
+func _back():
+	var frame=Rect2(384,76,896,717)
+	g.slab(g.canvas,frame.grow(11),WALNUT,GOLD,7,9).mouse_filter=Control.MOUSE_FILTER_STOP
+	g._photo(g.canvas,"rabbit_back",frame)
+	g.coin(g.canvas,"flip",1374,438,g.open.bind("toy"),100)
+	var mark=Rect2(783,451,107,133)
+	if not v("carrot_set"):
+		# A recessed silhouette in the pocket matches the appliqué on the wall.
+		g.item("carrot",Rect2(785,453,107,133)).self_modulate=Color(1.25,1.2,.95,.84)
+		g.item("carrot",mark).self_modulate=Color(.26,.3,.26)
+		g.spot("pocket",Rect2(718,402,238,209))
+		return
+	g.item("carrot",mark)
+	if g.has_item("door_key"): return
+	# The keys' teeth remain behind the upper lip of the pocket.
+	var sleeve=g.box(g.canvas,Rect2(734,175,204,253))
+	sleeve.clip_contents=true
+	var key=g.Items.place(g,sleeve,"door_key",Rect2(172,58,420,140))
+	key.rotation=PI*.5
+	g.shape("pocket_key",[770,304,778,274,803,244,842,235,877,245,903,277,
+		904,322,880,356,863,366,858,428,815,428,815,365,785,345],"take")
+	if rise:
+		rise=false
+		g.appear(key,205,.38)
+
+var rise:=false
+
+func _fill_pocket():
+	if g.sel!="carrot":
+		g.no()
+		return
+	await g.use_item(Vector2(836,518))
+	g.state.carrot_set=true
+	rise=true
+	g.fx("key")
+	g.refresh()
 
 # Follow the painted thread through the three surfaces it crosses. The
 # same native UVs are used in both detail views, even when magnified.
@@ -331,7 +434,9 @@ func _toy():
 	g.slab(g.canvas,TOY_VIEW.grow(11),WALNUT,GOLD,7,9)
 	_clear_strand(g.crop("E",RABBIT,TOY_VIEW))
 	_repair_layer(TOY_VIEW.position-RABBIT.position*2,Vector2(2,2))
-	if not v("eye"):
+	if v("mended"):
+		g.coin(g.canvas,"flip",1374,438,g.open.bind("back"),100)
+	elif not v("eye"):
 		_oval("eye",834,245,46,46,"action")
 	elif v("sewing"):
 		var current:int=v("stitches",0)
@@ -357,8 +462,13 @@ func _stitch(index:int):
 	g.fx("cloth")
 	if index==2:
 		g.state.mended=true
+		g.state.pocket_lock=true
 		g.fx("accept")
-		g.open("")
+		g.busy=true
+		g.refresh()
+		await g.get_tree().create_timer(.55).timeout
+		g.busy=false
+		g.open("back")
 	else:
 		g.refresh()
 
@@ -415,7 +525,8 @@ func _swap(index:int):
 		g.refresh()
 
 func _case():
-	g.slab(g.canvas,Rect2(259,113,1146,598),WALNUT,GOLD,20,8)
+	# Whitespace between the two recesses belongs to the box, not the backdrop.
+	g.slab(g.canvas,Rect2(259,113,1146,598),WALNUT,GOLD,20,8).mouse_filter=Control.MOUSE_FILTER_STOP
 	if v("unboxed"):
 		# Keep the clasp in view above two recesses in the sewing tray.
 		g.cutout("E",[631,686,644,670,660,664,758,659,782,661,825,672,
@@ -423,12 +534,8 @@ func _case():
 			784,741,786,755,779,767,766,772,753,768,747,759,
 			746,749,751,734,676,739,658,737,639,728,631,716],
 			Vector2(744,715),Vector2(832,216),1.38)
-		for x in [644,1007]:
-			g.slab(g.canvas,Rect2(x-167,315,334,295),Color("#5c3825"),Color("#9d7140"),18)
-		if not v("patch_taken"):
-			g.pickup("patch","butterfly",Rect2(493,331,302,260))
-		if not v("pin_taken"):
-			g.pickup("pin","pin",Rect2(874,331,266,260))
+		_slot(644,"patch","butterfly")
+		_slot(1007,"pin","pin")
 		return
 	# Read the three stitches on the pot. A turn also moves adjacent clasps.
 	g.crop("E",Rect2(179,290,135,176),Rect2(311,184,341,445))
@@ -453,6 +560,18 @@ void fragment(){
 		clasp.material=edge
 		_oval("catch"+str(i),x,436,56,56,"action")
 
+func _slot(x:int, id:String, item:String):
+	var r=Rect2(x-167,315,334,295)
+	var taken=v(id+"_taken")
+	var tile=g.slab(g.canvas,r,Color("#422b20") if taken else Color("#5c3825"),Color("#9d7140"),18)
+	if taken:
+		g.glyph(tile,"check",Rect2(136,116,62,62),GOLD)
+		return
+	g.Items.place(g,tile,item,Rect2(16,16,302,260))
+	# The whole visible recess is one button, including the needle's eye.
+	var button=g.spot(id,r,"take")
+	g._accent(button,tile)
+
 func _turn_catch(index:int):
 	var turns:Array=v("turns",[0,1,0])
 	for i in range(maxi(0,index-1),mini(3,index+2)):
@@ -463,7 +582,9 @@ func _turn_catch(index:int):
 	g.refresh()
 
 func _lab():
-	if not v("lamp"):
+	if v("drawer"):
+		_open_desk()
+	elif not v("lamp"):
 		g.shape("lamp",[742,100,754,82,778,66,794,60,803,37,813,36,813,28,
 			832,28,843,39,850,60,877,68,893,77,906,99,885,109,818,115,
 			770,111],"action")
@@ -491,17 +612,130 @@ func _lab():
 		_orrery()
 	elif not v("key_found",false):
 		g.pickup("key","key",Rect2(692,577,167,56))
-	if v("lamp") and not v("eclipse",false):
+	if v("lamp") and not v("eclipse") and not v("drawer"):
 		g.spot("blackboard",Rect2(732,243,236,94),"inspect")
 	if not v("drawer",false):
 		g.spot("drawer",Rect2(662,660,316,47))
-	else:
-		# Lower the original drawer face, retaining the keyhole and grain.
-		g.slab(g.canvas,Rect2(662,661,316,51),Color("#251b19"))
-		g.crop("F",Rect2(665,664,318,47),Rect2(662,697,316,47))
-		_glow(Vector2(820,680),101,Color(.94,.61,.17,.23))
-	g.shape("lab_exit",[1565,126,1664,78,1664,781,1565,727],"travel" if v("drawer",false) else "action")
-	if v("drawer",false): _unlatched(1583,503)
+	g.shape("lab_exit",[1565,126,1664,78,1664,781,1565,727],"travel" if g.has_item("door_key") else "action")
+
+# Trace each wing exactly as pinned in the specimen cabinet. The two halves
+# share a body axis so they rejoin without scaling one to fit the other.
+const AXES := [Vector2(1403,320),Vector2(1453.5,320),Vector2(1404.5,356),Vector2(1455,356)]
+const LEFT_WINGS := [
+	[1403,315,1400,313,1394,308,1389,304,1383,303,1379,303,1378,305,1380,309,
+		1382,313,1383,317,1389,322,1387,324,1387,330,1390,334,1387,339,1388,339,
+		1391,335,1395,337,1398,335,1400,331,1402,323,1403,328],
+	[1453.5,316,1452,317,1448,313,1444,309,1438,307,1434,308,1433,310,1438,319,
+		1442,322,1440,325,1440,330,1443,333,1448,334,1451,332,1452,324,1453.5,328],
+	[1404.5,353,1402,353,1399,351,1395,348,1390,346,1388,347,1388,351,1392,357,
+		1394,358,1392,361,1394,366,1399,368,1402,367,1403,362,1404.5,363],
+	[1455,354,1453,353,1449,349,1444,347,1440,346,1439,349,1443,355,1447,358,
+		1445,360,1445,363,1447,366,1451,367,1453,365,1454,360,1455,362]
+]
+const RIGHT_WINGS := [
+	[1403,315,1406,313,1410,309,1415,306,1420,303,1424,303,1427,304,1426,307,
+		1424,311,1422,318,1417,322,1420,325,1418,332,1416,335,1420,339,1419,339,
+		1416,336,1411,337,1408,334,1407,329,1405,322,1403,328],
+	[1453.5,316,1455,317,1459,313,1463,309,1468,307,1472,307,1473,309,1469,319,
+		1466,322,1468,326,1468,330,1464,334,1460,334,1457,331,1455,324,1453.5,328],
+	[1404.5,353,1406,353,1410,351,1415,347,1420,346,1422,347,1420,351,1418,356,
+		1416,358,1418,361,1417,364,1415,366,1411,368,1408,366,1406,359,1404.5,363],
+	[1455,354,1458,352,1463,349,1468,346,1471,346,1472,349,1470,355,1467,358,
+		1469,361,1468,365,1465,367,1461,367,1458,364,1456,359,1455,362]
+]
+const LOOSE_WINGS := [2,0,3,1]
+
+func _wings_complete() -> bool:
+	return v("wings",[]).size()==4
+
+func _open_desk():
+	# Opening the desk exposes the specimen tray, not the exit lock.
+	g.slab(g.canvas,Rect2(662,661,316,81),Color("#281d1a"))
+	g.crop("F",Rect2(665,664,318,47),Rect2(662,741,316,47))
+	if g.phase!="play" or g.has_item("door_key"): return
+	_glow(Vector2(820,699),142,Color(.94,.61,.17,.23))
+	if _wings_complete():
+		g.pickup("door_key","door_key",Rect2(695,663,250,76))
+		return
+	for i in 4:
+		_mount(i,Vector2(714+71*i,700),1.13)
+	g.spot("wings",Rect2(662,661,316,80),"inspect")
+	g.shape("collection",[1359,289,1477,288,1484,375,1364,377],"inspect")
+
+func _mount(i:int,center:Vector2,scale:float):
+	var fixed=_wing(LEFT_WINGS[i],AXES[i],center,scale)
+	var loose=_wing(RIGHT_WINGS[i],AXES[i],center,scale)
+	if i not in v("wings",[]):
+		fixed.modulate=Color(.55,.53,.50)
+		loose.modulate.a=.13
+
+func _wing(outline:Array,axis:Vector2,center:Vector2,scale:float):
+	# Round the wing margin at display scale. Keep the two ends on the
+	# straight body axis so there's no notch when the halves come together.
+	var contour:=[outline[0],outline[1]]
+	for j in range(2,outline.size()-2,2):
+		var p:=Vector2(outline[j],outline[j+1])
+		for other in [j-2,j+2]:
+			var q:=p.lerp(Vector2(outline[other],outline[other+1]),.23)
+			contour.append_array([q.x,q.y])
+	contour.append_array([outline[-2],outline[-1]])
+	return g.cutout("F",contour,axis,center,scale)
+
+func _collection():
+	# Only the specimen frame, without neighboring shells, jars or posts.
+	g.cutout("F",[1366,291,1484,290,1491,379,1371,380],Vector2(1428,335),Vector2(832,438),4.)
+
+func _wing_tile(cell:int) -> Rect2:
+	if cell<4:
+		return Rect2(336+(cell%2)*272,202+floori(cell/2.)*228,256,212)
+	return Rect2(934+(cell%2)*184,202+floori((cell-4)/2.)*228,168,212)
+
+func _wing_tray():
+	# The four mounted halves keep the cabinet's two-by-two arrangement.
+	g.slab(g.canvas,Rect2(298,162,1036,520),INK,PAPER,18,9)
+	for cell in 8:
+		var r:=_wing_tile(cell)
+		var i:int=cell if cell<4 else LOOSE_WINGS[cell-4]
+		var joined:bool=i in v("wings",[])
+		var selected:bool=cell==v("wing_choice",-1)
+		var fill:=Color("#d4bfa7") if cell<4 else Color("#3e332c")
+		if selected: g.slab(g.canvas,r.grow(6),GOLD,GOLD,12)
+		g.slab(g.canvas,r,fill,Color("#947650"),7)
+		if cell<4:
+			_mount(i,r.get_center(),4.1)
+		elif not joined:
+			_wing(RIGHT_WINGS[i],AXES[i],r.get_center()-Vector2(41,0),4.1)
+		if not joined:
+			g.spot("wing_tile"+str(cell),r)
+
+func _fit_wing(cell:int):
+	var previous:int=v("wing_choice",-1)
+	if previous<0 or (previous<4)==(cell<4):
+		g.state.wing_choice=-1 if previous==cell else cell
+		g.fx("click")
+		g.refresh()
+		return
+	var mount:=mini(previous,cell)
+	var wing:int=LOOSE_WINGS[maxi(previous,cell)-4]
+	if mount!=wing:
+		g.fx("reject")
+		var miss=g.slab(g.canvas,_wing_tile(cell),Color("#cf4a353d"),Color("#db6858"),7)
+		var fade=miss.create_tween()
+		fade.tween_property(miss,"modulate:a",0.,.38)
+		fade.tween_callback(miss.queue_free)
+		return
+	var joined:Array=v("wings",[])
+	joined.append(mount)
+	g.state.wings=joined
+	g.state.wing_choice=-1
+	g.fx("accept")
+	g.refresh()
+	if _wings_complete():
+		g.busy=true
+		await g.get_tree().create_timer(.62).timeout
+		g.busy=false
+		g.open("")
+		g.fx("drawer")
 
 func _orrery():
 	# Keep the chalkboard visible through the gaps between the brass arms.

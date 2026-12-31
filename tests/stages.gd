@@ -39,9 +39,9 @@ func _select(id:String):
 func _check_art():
 	var count=0
 	for room in game.ROOMS:
-		var sheet=game.texture("props_"+room)
-		var bounds=Rect2(Vector2.ZERO,sheet.get_size())
 		for id in game.Items.RECTS[room]:
+			var sheet=game.texture(game.Items.sheet(room,id))
+			var bounds=Rect2(Vector2.ZERO,sheet.get_size())
 			var a=AtlasTexture.new()
 			a.atlas=sheet
 			a.region=game.Items.RECTS[room][id]
@@ -53,7 +53,7 @@ func _check_art():
 			panel.require(bounds.encloses(a.region) and Vector2(size)==a.region.size and clear and mask.get_true_bit_count()>0,
 				room+" cutout "+id)
 			count+=1
-	panel.require(count==19,"All 19 room-specific cutouts")
+	panel.require(count==22,"All 22 room-specific cutouts")
 
 func _check_save():
 	await _select("B")
@@ -114,6 +114,8 @@ func _run():
 	await panel.shot("gallery")
 	_check_art()
 	await _check_save()
+	await felt.tray_compatibility()
+	await _picker()
 	var cases = {"A":coast.solo_a,"B":coast.solo_b,"C":paper.solo_c,"D":paper.solo_d,"E":felt.solo_e,"F":felt.solo_f}
 	for id in cases:
 		var test=cases[id].get_object()

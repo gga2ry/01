@@ -12,14 +12,20 @@ const RECTS = {
 		"balloon":Rect2(214,655,203,583), "key":Rect2(652,813,568,228)},
 	"E":{"spool":Rect2(46,94,464,364), "button":Rect2(592,93,344,348),
 		"butterfly":Rect2(999,56,501,401), "pin":Rect2(91,529,373,436),
-		"needle":Rect2(1005,525,472,450)},
-	"F":{"button":Rect2(116,151,395,399), "key":Rect2(925,154,1123,389)}
+		"needle":Rect2(1005,525,472,450), "door_key":Rect2(218,3,1336,446),
+		"carrot":Rect2(168,104,682,1270)},
+	"F":{"button":Rect2(116,151,395,399), "key":Rect2(925,154,1123,389),
+		"door_key":Rect2(174,462,1384,421)}
 }
 static var masks := {}
 
+static func sheet(room:String,id:String) -> String:
+	if id=="carrot": return "carrot"
+	return "extras" if id=="door_key" else "props_"+room
+
 static func place(ui, parent:Control, id:String, dest:Rect2) -> TextureRect:
 	var a = AtlasTexture.new()
-	a.atlas = ui.texture("props_"+ui.room)
+	a.atlas = ui.texture(sheet(ui.room,id))
 	a.region = RECTS[ui.room][id]
 	a.filter_clip = true
 	var art = ui.picture(parent,a,dest)

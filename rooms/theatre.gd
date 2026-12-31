@@ -23,6 +23,15 @@ const CAMERA = [316,449,355,308,395,290,455,278,473,299,499,299,500,320,
 	581,556,551,557,543,580,316,580]
 const RIG_REGION = Rect2(1200,77,277,704)
 const RIG_VIEW = Rect2(682,68,300,762)
+const PULLEYS = [Vector2(1291,142),Vector2(1397,142),Vector2(1352,286)]
+const RADII = [52,48,52]
+const TWISTED = [3,1,3]
+const ROPE_REGION = Rect2(1196,78,281,340)
+const ROPE_VIEW = Rect2(551,101,562,680)
+const MIXED = [2,0,1]
+const STRIP_ORIGIN = Vector2(496,155)
+const STRIP_SIZE = Vector2(216,596)
+const STRIP_STEP = 228
 const FOX = [535,409,569,387,596,387,624,412,638,403,666,396,681,377,
 	662,377,670,363,644,345,663,343,660,329,687,335,707,327,722,312,
 	726,335,708,373,729,361,751,334,760,341,731,385,710,399,696,429,
@@ -39,6 +48,9 @@ var spool_wheel:Control
 var shade_shader:Shader
 var edge_shader:Shader
 var thread_shader:Shader
+var wheels := []
+var strips := []
+var lifted := -1
 
 # Map the same painted outline into the room and its enlarged puzzle view.
 func _outline(id:String, points:Array, kind:String, source:=STUDIO, view:=ROOM):
@@ -71,6 +83,8 @@ func _stage_lighting():
 		g.look(Vector2(1290,455),1.12,Color("#d8c3b9"),Vector2(1580,512),Color(1.32,1.22,.97),500)
 	elif v("c_cued"):
 		g.look(Vector2(762,480),1.14,Color("#827897"),Vector2(722,538),Color(1.13,1.04,.92),650)
+	elif v("c_reel") and not _aligned():
+		g.look(Vector2(1210,310),1.08,Color("#a6a0a7"),Vector2(1340,232),Color(1.21,1.12,.98),410)
 	elif v("c_admit") and v("c_moon"):
 		g.look(Vector2(1220,418),1.12,Color("#c4b1b2"),Vector2(1360,392),Color(1.23,1.13,.99),565)
 	elif not v("c_moon") and g.has_item("paper_moon"):
@@ -109,6 +123,11 @@ func detail(id:String):
 			_mat(RIG_VIEW)
 			g.crop("C",RIG_REGION,RIG_VIEW)
 			_outline("crank",CRANK,"action",RIG_REGION,RIG_VIEW)
+		"ropes":
+			_mat(ROPE_VIEW)
+			g.crop("C",ROPE_REGION,ROPE_VIEW)
+			_pulleys(ROPE_REGION,ROPE_VIEW,true)
+		"proof": _contact_sheet()
 		"fox":
 			var view=Rect2(387,63,889,688)
 			_mat(view)
@@ -217,6 +236,7 @@ func _theatre():
 	if v("c_reel"):
 		spool_wheel=g.item("spool",Rect2(1248,545,92,71))
 		spool_wheel.pivot_offset=spool_wheel.size/2
+		if not _aligned(): _pulleys(STUDIO,ROOM,false)
 	else:
 		if not g.has_item("spool"):
 			g.pickup("reel","spool",Rect2(1456,156,82,75))
@@ -226,7 +246,7 @@ func _theatre():
 		g.spot("rig",Rect2(1312,454,37,72),"inspect")
 		g.spot("rig",Rect2(1352,480,38,67),"inspect")
 	if not v("c_done"):
-		_outline("crank",CRANK,"action" if v("c_reel") else "inspect")
+		_outline("crank",CRANK,"action" if v("c_reel") and _aligned() else "inspect")
 	if v("c_done"):
 		_outline("latch",[1524,321,1640,314,1643,760,1524,734],"travel")
 	else:
@@ -247,8 +267,9 @@ func _play(id:String):
 		elif g.sel=="spool" and id=="crank" and not v("c_reel"):
 			await g.use_item(Vector2(793,620) if g.detail=="rig" else Vector2(1294,580))
 			g.state.c_reel=true
+			g.state.c_turns=TWISTED.duplicate()
 			g.fx("key")
-			g.open("")
+			g.open("ropes")
 		else:
 			g.no()
 		return
@@ -263,6 +284,8 @@ func _play(id:String):
 			if not v("c_reel"):
 				if g.detail=="rig": g.no()
 				else: g.open("rig")
+			elif not _aligned():
+				g.open("ropes")
 			elif not v("c_moon") or not v("c_admit"):
 				g.no()
 			else:
@@ -272,6 +295,54 @@ func _play(id:String):
 			else: g.no()
 		_:
 			if id.begins_with("lamp"): await _lamp(id.trim_prefix("lamp").to_int())
+			elif id.begins_with("wheel"): await _turn(id.trim_prefix("wheel").to_int())
+
+func _aligned()->bool:
+	# A reel fitted in an older save was already connected.
+	return v("c_reel") and v("c_turns",[0,0,0])==[0,0,0]
+
+# Each circular inset includes a little of the rope and the beam around
+# the wheel. The fixed ends outside the cut show its correct orientation.
+func _pulleys(source:Rect2,view:Rect2,close_up:bool):
+	wheels.clear()
+	var angles=v("c_turns",TWISTED)
+	var scale=view.size/source.size
+	for i in PULLEYS.size():
+		var center:Vector2=PULLEYS[i]
+		var at=view.position+(center-source.position)*scale
+		var r=RADII[i]*scale.x
+		if angles[i]==0:
+			wheels.append(null)
+			continue
+		var edge=[]
+		for j in 64:
+			var p=center+Vector2.from_angle(j*TAU/64.0)*RADII[i]
+			edge.append(p.x)
+			edge.append(p.y)
+		var disk=g.cutout("C",edge,center,at,scale.x)
+		disk.position=at
+		disk.offset=-center
+		disk.rotation=angles[i]*PI*.5
+		wheels.append(disk)
+		_circle("wheel"+str(i) if close_up else "rig",at,r,"action" if close_up else "inspect")
+
+func _turn(i:int):
+	var angles=v("c_turns",TWISTED).duplicate()
+	g.busy=true
+	g.fx("button")
+	var disk=wheels[i]
+	var turn=disk.create_tween().set_trans(Tween.TRANS_SINE)
+	turn.tween_property(disk,"rotation",disk.rotation+PI*.5,.24)
+	await turn.finished
+	angles[i]=(angles[i]+1)%4
+	g.state.c_turns=angles
+	if angles[i]==0: g.fx("key")
+	if _aligned():
+		await g.get_tree().create_timer(.38).timeout
+		g.fx("accept")
+		g.detail=""
+	g.busy=false
+	g.refresh()
 
 func _cue():
 	g.busy=true
@@ -375,7 +446,14 @@ func _studio():
 		var center:Vector2=PRINTS[i].get_center()/SOURCE_SCALE
 		g.glyph(g.canvas,"check",Rect2(center.x-17,270,34,34),Color("#99261d"))
 	if count==3 and not g.has_item("key"):
-		g.pickup("bath","key",Rect2(32,430,114,34))
+		if _developed():
+			g.pickup("bath","key",Rect2(32,430,114,34))
+		else:
+			var order=v("d_order",MIXED)
+			for i in order.size():
+				g.crop("D",PRINT_ART[order[i]],Rect2(44+27*i,411,25,41))
+			g.shape("tray",[13,445,44,442,44,411,123,411,123,438,170,447,
+				158,478,68,484,24,477],"inspect")
 
 # Both views use the same source coordinates. Fitting the hat restores
 # the ink in the original painting, including its shadow on the chair.
@@ -420,8 +498,73 @@ func _shoot(id:String):
 		"thread":
 			g.state.d_thread=true
 			g.give("spool",Vector2(1377,837))
+		"tray":
+			lifted=-1
+			g.open("proof")
 		"bath": g.give("key",Vector2(90,445))
 		"seat","door": g.no()
+		_:
+			if id.begins_with("strip"): await _exchange(id.trim_prefix("strip").to_int())
+
+func _developed()->bool:
+	# Older saves already showed the key immediately after the third shot.
+	return v("d_count",0)==3 and v("d_order",[0,1,2])==[0,1,2]
+
+# The three exposures and the latent key share the same physical cuts.
+# The photo line in the room is the reference, the joined key confirms it.
+func _contact_sheet():
+	var table=g.canvas
+	var order=v("d_order",MIXED)
+	var key:Rect2=g.Items.RECTS["D"]["key"]
+	var third=key.size.x/3.0
+	strips.clear()
+	for i in order.size():
+		var frame:int=order[i]
+		var pos=STRIP_ORIGIN+Vector2(i*STRIP_STEP,0)
+		var card=g.box(table,Rect2(pos,STRIP_SIZE))
+		strips.append(card)
+		g.canvas=card
+		g.crop("D",Rect2(1053,121,216,210),Rect2(0,0,216,334))
+		g.crop("D",PRINT_ART[frame],Rect2(14,12,188,310))
+		g.crop("D",Rect2(1030,132,258,204),Rect2(0,334,216,262))
+		var piece=Rect2(key.position+Vector2(third*frame,0),Vector2(third,key.size.y))
+		g.crop("props_D",piece,Rect2(0,334,216,260))
+		g.spot("strip"+str(i),Rect2(Vector2.ZERO,STRIP_SIZE))
+		g.canvas=table
+
+func _exchange(i:int):
+	if lifted<0 or lifted==i:
+		lifted=i if lifted<0 else -1
+		g.fx("paper")
+		var lift=strips[i].create_tween().set_trans(Tween.TRANS_SINE)
+		lift.tween_property(strips[i],"position:y",STRIP_ORIGIN.y-(36 if lifted>=0 else 0),.12)
+		return
+	var order=v("d_order",MIXED).duplicate()
+	var old:int=order[i]
+	order[i]=order[lifted]
+	order[lifted]=old
+	g.busy=true
+	g.fx("paper")
+	var first=strips[lifted]
+	first.z_index=1
+	var swap=first.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	swap.tween_property(first,"position",STRIP_ORIGIN+Vector2(i*STRIP_STEP,0),.31)
+	swap.tween_property(strips[i],"position",STRIP_ORIGIN+Vector2(lifted*STRIP_STEP,0),.31)
+	await swap.finished
+	first.z_index=0
+	lifted=-1
+	g.state.d_order=order
+	if _developed():
+		g.fx("accept")
+		var join=first.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		for card in strips:
+			var x=(card.position.x-STRIP_ORIGIN.x)/STRIP_STEP
+			join.tween_property(card,"position:x",832.0+(x-1.5)*STRIP_SIZE.x,.27)
+		await join.finished
+		await g.get_tree().create_timer(.55).timeout
+		g.detail=""
+	g.busy=false
+	g.refresh()
 
 func _viewfinder():
 	# Show the real set, not an enlarged copy of the thumbnail to match.
@@ -478,6 +621,8 @@ func _expose():
 		g.fx("reject")
 		return
 	g.state.d_count=i+1
+	if i==2:
+		g.state.d_order=MIXED.duplicate()
 	if i==1:
 		# The exposed balloon stays on its print. The seat is free for the hat.
 		g.state.d_slide=""

@@ -221,7 +221,7 @@ func refresh():
 			_show_detail()
 		else:
 			coin(page,"menu",75,71,_menu,90)
-		if detail not in ["zoom","clock","cycle","change"]: _bag()
+		if detail not in ["zoom","clock","cycle","change","pole","rinse","ropes","proof","wings","collection"]: _bag()
 	else:
 		_end_page()
 	if overlay: _overlay()
@@ -378,19 +378,26 @@ func _prop_at(id:String, center:Vector2) -> Control:
 	art.pivot_offset=art.size/2
 	return art
 
-func give(id:String, origin:Vector2):
+# A multi-item tray accepts its next click while the first item flies to
+# the bag. Its live slots and inventory are redrawn before the decoration.
+func give(id:String, origin:Vector2, from_tray:=false):
 	if has_item(id): return
-	busy = true
+	var start=canvas.get_global_transform_with_canvas()*origin
+	busy = not from_tray
 	inventory.append(id)
 	sel = ""
 	expanded = false
-	save()
-	fx("key" if id in ["key","coin"] else "cloth")
-	var art = _prop_at(id,canvas.get_global_transform_with_canvas()*origin)
+	if from_tray: refresh()
+	else: save()
+	fx("key" if id in ["key","door_key","coin"] else "cloth")
+	var art = _prop_at(id,start)
 	var t = art.create_tween().set_trans(Tween.TRANS_SINE)
 	t.tween_property(art,"position:y",art.position.y-56,.14)
 	t.tween_property(art,"position",BAG-art.pivot_offset,.34)
 	t.parallel().tween_property(art,"scale",Vector2.ONE*.28,.34)
+	if from_tray:
+		t.tween_callback(art.queue_free)
+		return
 	await t.finished
 	busy = false
 	refresh()

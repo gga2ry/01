@@ -19,6 +19,21 @@ const PORT = Rect2(98,185,329,367)
 const MIRROR = Rect2(588,152,448,149)
 const FOG_ZONE = Rect2(552,84,506,282)
 const DARK = Color("#152344")
+const RINSE_START = [1,2,1]
+const POLE_START = [2,0,3,1]
+const POLE_ORIGIN = Vector2(273,145)
+# Follow the black ink on the glass and brass. The mounting brackets
+# belong to the wall, so they stay out of the loose lock and its emblem.
+const POLE_TOP = [247,145,245,142,240,138,240,123,247,119,248,112,252,108,
+	259,104,255,100,255,95,250,90,245,83,241,74,241,62,244,53,250,45,
+	258,39,266,36,278,36,287,39,295,45,301,53,304,62,304,74,301,83,
+	296,90,290,95,291,100,288,104,296,108,300,113,301,119,
+	308,123,308,138,303,142,301,145]
+const POLE_BASE = [301,297,304,301,304,308,309,311,308,325,302,328,299,336,
+	295,342,290,347,281,351,283,357,280,362,276,364,271,363,266,359,269,351,
+	260,347,254,343,250,337,247,329,240,325,240,311,245,308,245,301,247,297]
+const POLE_SCALE = 2.6
+const POLE_POS = Vector2(832,314)
 
 # Image coordinates keep the reflected frame, wall and counter continuous,
 # even on fractional camera scales. Remove the entire atomizer shadow.
@@ -74,6 +89,9 @@ var dials := []
 var turns := {}
 var counter_shader:Shader
 var rim_shader:Shader
+var rotors:Array[Node2D]=[]
+var strips:Array[TextureRect]=[]
+var held_band:=-1
 
 func paint():
 	if g.room == "A": _laundry()
@@ -91,6 +109,8 @@ func _laundry():
 		g.look(Vector2(392,426),1.09,Color("#ffefda"),Vector2(247,378),Color(1.38,1.28,1.12),950.)
 	elif _washed():
 		g.look(Vector2(542,503),1.06,Color("#b6cbe7"),Vector2(500,520),Color(1.19,1.13,1.),590.)
+	elif _rinsing():
+		g.look(Vector2(1042,570),1.105,Color("#a6b9e0"),Vector2(1040,565),Color(1.2,1.19,1.1),664.)
 	elif _paid():
 		g.look(Vector2(1094,410),1.07,Color("#b4cbe2"),Vector2(1254,321),Color(1.23,1.14,1.),735.)
 	elif v("patterns_ok"):
@@ -98,7 +118,11 @@ func _laundry():
 	else:
 		g.look(Vector2(832,468),1.,Color("#d4e1f5"),Vector2(1193,162),Color(1.2,1.09,.97),740.)
 	if not v("glass_clear"): _mist(PORT,true)
-	if not _washed():
+	if _rinsing():
+		for i in 3:
+			_rotor(i,CENTERS[i]*SCALE,SCALE.x,g.state.coast_drums[i])
+			_circle("rinse",CENTERS[i]*SCALE,127.,"inspect")
+	elif not _washed():
 		for i in 3:
 			if _paid(): _clock(CENTERS[i]*SCALE,203,i)
 			g.spot("washer"+str(i),MACHINES[i],"inspect")
@@ -179,7 +203,17 @@ func _barber():
 			_drawer_open(true)
 			g.pickup("towels","towel",Rect2(1004,538,106,58))
 		else:
-			g.spot("linen_drawer",Rect2(976,553,170,41))
+			# A miniature of the actual pole beside the brass pull is the
+			# only marking on the locked linen drawer.
+			var outline=POLE_TOP+POLE_BASE
+			var emblem=g.cutout("B",outline,Vector2.ZERO,Vector2.ZERO,.205)
+			emblem.rotation=-PI/2
+			emblem.position=Vector2(984,581)-Vector2(240,36).rotated(emblem.rotation)*.205
+			g.spot("linen_drawer",Rect2(976,553,170,41),"inspect")
+			var pole_hit=[]
+			for i in range(0,outline.size(),2):
+				pole_hit.append_array([outline[i]*SCALE.x,outline[i+1]*SCALE.y])
+			g.shape("pole",pole_hit,"inspect")
 	if _revealed() and not _drawer():
 		for i in 3:
 			var r=Rect2(FACES[i].position*SCALE,FACES[i].size*SCALE)
@@ -209,6 +243,7 @@ func _counter():
 
 func _paid(): return v("coast_paid",false)
 func _washed(): return v("coast_wash",false)
+func _rinsing(): return not _washed() and g.state.has("coast_drums")
 func _sprayed(): return v("coast_mist",false)
 func _revealed(): return v("coast_clean",false)
 func _drawer(): return v("coast_drawer",false)
@@ -250,15 +285,18 @@ func act(id:String):
 		"linen": g.give("towel",CENTERS[0]*SCALE)
 		"clock": g.open("clock")
 		"washer": g.open("cycle" if _paid() else "slot")
+		"rinse": g.open("rinse")
+		"drum0","drum1","drum2": await _roll(id.right(1).to_int())
 		"glass":
 			if v("glass_clear"): g.win()
 			else: g.no()
 		"spray": g.give("spray",Vector2(962,476))
 		"towels": g.give("towel",Vector2(1054,565))
-		"linen_drawer":
-			g.fx("drawer")
-			g.state.linen_open=true
-			g.refresh()
+		"linen_drawer","pole":
+			held_band=-1
+			g.fx("click")
+			g.open("pole")
+		"band0","band1","band2","band3": await _swap_band(id.right(1).to_int())
 		"mirror":
 			if _sprayed() and not g.detail: g.open("reflection")
 			else: g.no()
@@ -288,7 +326,7 @@ func detail(id:String):
 			g.crop("A",Rect2(x,352,292,77),Rect2(467,360,730,192.5))
 			g.item("coin",Rect2(526,409,96,96)).modulate.a=.55
 			g.spot("washer"+str(machine),Rect2(514,372,121,168))
-		"cycle":
+		"cycle","rinse":
 			g.cutout("A",[583,758,583,350,586,344,599,334,605,331,860,330,
 				869,333,878,341,885,354,891,342,900,333,910,328,1177,327,
 				1187,332,1195,340,1200,354,1208,339,1217,331,1224,328,
@@ -296,7 +334,14 @@ func detail(id:String):
 				WASH_ORIGIN,WASH_POS,1.5)
 			dials.clear()
 			turns.clear()
-			for i in 3: _dial(i)
+			rotors.clear()
+			for i in 3:
+				if id=="cycle": _dial(i)
+				else:
+					var center:Vector2=WASH_POS+(CENTERS[i]-WASH_ORIGIN)*1.5
+					rotors.append(_rotor(i,center,1.5,g.state.coast_drums[i]))
+					_circle("drum"+str(i),center,184.)
+		"pole": _pole()
 		"reflection":
 			# Only the upper pane carries a clue. Keep the counter, chair and
 			# foreground cup out of the close-up and preserve the frame crest.
@@ -317,6 +362,62 @@ func detail(id:String):
 				_mist(Rect2(366,255,914,439),false)
 				g.shape("mirror",[340,580,340,368,355,310,404,265,455,240,
 					1224,240,1290,285,1326,355,1326,580,1302,640,1236,689,419,689,361,645])
+
+# Keep the two brass end pieces fixed. The glass in between is divided
+# into four equal strips. Any pair can be exchanged, in either direction.
+func _pole():
+	var order:Array=v("pole_bands",POLE_START)
+	strips.clear()
+	g.cutout("B",POLE_TOP,POLE_ORIGIN,POLE_POS,POLE_SCALE)
+	g.cutout("B",POLE_BASE,POLE_ORIGIN,POLE_POS,POLE_SCALE)
+	for i in 4:
+		var source=Rect2(247,145+38*order[i],54,38)
+		var p=POLE_POS+Vector2(-26.,38.*i)*POLE_SCALE
+		var dest=Rect2(p,source.size*POLE_SCALE)
+		var strip=g.crop("B",source,dest.grow_individual(0,-1.5,0,-1.5))
+		if i==held_band: strip.position.x+=26
+		strips.append(strip)
+		g.spot("band"+str(i),dest)
+	# When lifted, the entire strip can still be tapped to put it back.
+	if held_band>=0:
+		g.spot("band"+str(held_band),Rect2(strips[held_band].position,strips[held_band].size))
+
+func _swap_band(i:int):
+	g.fx("button")
+	var first=held_band
+	held_band=-1
+	if first<0 or first==i:
+		if first<0: held_band=i
+		g.refresh()
+		return
+	var order:Array=v("pole_bands",POLE_START).duplicate()
+	order[first]=order[i]
+	order[i]=v("pole_bands",POLE_START)[first]
+	g.busy=true
+	var a=strips[first]
+	var b=strips[i]
+	var origin=Vector2(b.position.x,a.position.y)
+	var target=b.position
+	var across=Vector2(76,0)
+	var t=g.canvas.create_tween().set_trans(Tween.TRANS_SINE)
+	t.tween_property(a,"position",origin+across,.10)
+	t.parallel().tween_property(b,"position",target-across,.10)
+	t.tween_property(a,"position",target+across,.19)
+	t.parallel().tween_property(b,"position",origin-across,.19)
+	t.tween_property(a,"position",target,.10)
+	t.parallel().tween_property(b,"position",origin,.10)
+	await t.finished
+	g.state.pole_bands=order
+	if order==[0,1,2,3]:
+		g.fx("drawer")
+		g.state.linen_open=true
+		g.cutout("B",POLE_TOP+POLE_BASE,POLE_ORIGIN,POLE_POS,POLE_SCALE)
+		await g.get_tree().create_timer(.25).timeout
+		g.busy=false
+		g.open("")
+	else:
+		g.busy=false
+		g.refresh()
 
 func _mist(rect:Rect2,daylight:bool):
 	if not mist_filter:
@@ -443,14 +544,56 @@ func _check_cycle():
 	var t=g.canvas.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for i in 3:
 		var dial=dials[i].get_parent()
+		var center:Vector2=WASH_POS+(CENTERS[i]-WASH_ORIGIN)*1.5
+		var window=_rotor(i,center,1.5,0)
+		g.canvas.move_child(window,dial.get_index())
+		t.tween_property(window,"rotation",TAU+RINSE_START[i]*PI/2.,.64+i*.12).set_delay(.21)
 		dial.pivot_offset=dial.size/2
 		t.tween_property(dial,"rotation",TAU,.64+i*.12).set_delay(.21)
 		t.tween_property(dial,"modulate:a",0.,.35).set_delay(.49+i*.12)
 	await t.finished
 	g.busy=false
-	g.state.coast_wash=true
-	g.open("")
+	g.state.coast_drums=RINSE_START.duplicate()
+	g.open("rinse")
 
+# Only the glass turns. The original highlights and suds give all three
+# windows an unambiguous upright position, even without colour.
+func _rotor(i:int,center:Vector2,factor:float,quarters:int) -> Node2D:
+	var source:Vector2=CENTERS[i]
+	var ring=[]
+	for j in 64:
+		var p=source+Vector2.from_angle(TAU*j/64.)*99.
+		ring.append_array([p.x,p.y])
+	var hub=Node2D.new()
+	g.canvas.add_child(hub)
+	hub.position=center
+	g.cutout("A",ring,source,Vector2.ZERO,factor).reparent(hub,false)
+	hub.rotation=quarters*PI/2.
+	return hub
+
+func _roll(i:int):
+	# Each drive turns its neighbour backwards. The sum of the three
+	# quarter-turns stays at zero modulo four, so every position is solvable.
+	var next=(i+1)%3
+	var positions:Array=g.state.coast_drums.duplicate()
+	positions[i]=(positions[i]+1)%4
+	positions[next]=posmod(positions[next]-1,4)
+	g.busy=true
+	g.fx("button")
+	var t=g.canvas.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	t.tween_property(rotors[i],"rotation",PI/2.,.23).as_relative()
+	t.tween_property(rotors[next],"rotation",-PI/2.,.23).as_relative().set_delay(.04)
+	await t.finished
+	g.state.coast_drums=positions
+	if positions==[0,0,0]:
+		g.fx("accept")
+		g.state.coast_wash=true
+		await g.get_tree().create_timer(.28).timeout
+		g.busy=false
+		g.open("")
+	else:
+		g.busy=false
+		g.refresh()
 
 func _wipe():
 	var center=mist.position+mist.size/2
