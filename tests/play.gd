@@ -25,6 +25,11 @@ func shot(name:String):
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out+"/"+name+".png")
 
+func moonbeam_visible() -> bool:
+	var clue=game.ui.find_child("ClueIllustration",true,false) as TextureRect
+	return (clue!=null and clue.is_visible_in_tree() and clue.texture!=null
+			and clue.texture.resource_path=="res://art/moonbeam.png")
+
 func motion(x:int,y:int):
 	var e=InputEventMouseMotion.new()
 	e.position=Vector2(x,y)
@@ -88,6 +93,7 @@ func _run():
 	await tap(907,570,.83)
 	check(game.p.paper and not game.expanded and not game.selected,"pickup stays in closed bag")
 	await tap(900,556)
+	check(game.screen=="page" and game.ui.find_child("ClueIllustration",true,false)==null,"red book excludes letter illustration")
 	await shot("02-book")
 	await tap(1588,74)
 	await tap(1575,483,1.03)
@@ -114,9 +120,15 @@ func _run():
 	check(game.p.unlocked and game.p.drawer and not "key" in game._items(),"unlock consumes key")
 	await tap(975,656,.95)
 	check(game.screen=="page" and game.p.letter and not game.p.joined,"pieces remain separate")
+	check(moonbeam_visible(),"drawer letter shows moonbeam illustration")
 	await shot("06-note")
 	await tap(1588,74)
 	await tap(86,845)
+	await tap(587,837)
+	await tap(587,715,.28)
+	check(game.screen=="inspect" and game.selected=="note" and moonbeam_visible(),"inventory letter shows moonbeam illustration")
+	await shot("06b-reopened")
+	await tap(1588,74)
 	await tap(421,837)
 	await shot("07-parts")
 	await tap(255,837,.76)

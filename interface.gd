@@ -11,6 +11,7 @@ const INVISIBLE := Color.TRANSPARENT
 const SERIF = preload("res://fonts/SerifCJK-Bold.otf")
 const SANS = preload("res://fonts/SansCJK-Regular.otf")
 const PROPS = preload("res://art/props.png")
+const MOONBEAM = preload("res://art/moonbeam.png")
 const PASS = preload("res://art/ticket.png")
 const ALBUM = preload("res://art/lake.png")
 const VAL = preload("res://art/validator.png")
@@ -62,6 +63,17 @@ func prop(parent,which:String,r:Rect2):
 	region.atlas=PROPS
 	region.region=Rect2(140,26,976,930) if which=="note" else Rect2(171,976,866,278)
 	return picture(parent,region,r)
+
+func letter(parent,r:Rect2) -> Control:
+	# Register the same ink layer on the stationery at both inventory and reading sizes.
+	var paper=prop(parent,"note",r)
+	var scale_factor=r.size.x/774.0
+	var print_area=Rect2(Vector2(52,42)*scale_factor,Vector2(652,652)*scale_factor)
+	var illustration=picture(paper,MOONBEAM,print_area)
+	illustration.name="ClueIllustration"
+	illustration.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	illustration.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return paper
 
 func glyph(parent,id:String,r:Rect2,hue:=CREAM):
 	return picture(parent,load("res://icons/"+id+".svg"),r,hue)
@@ -156,7 +168,7 @@ func thumb(parent,id:String,r:Rect2):
 	a.position+=(r.size-fit*a.scale)/2
 	match id:
 		"key": prop(a,"key",Rect2(2,34,140,45))
-		"note": prop(a,"note",Rect2(21,8,102,97))
+		"note": letter(a,Rect2(21,8,102,97))
 		"photo": picture(a,ALBUM,Rect2(6,12,132,88))
 		"paper":
 			var cut=box(a,Rect2(4,24,136,65))

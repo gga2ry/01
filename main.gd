@@ -13,6 +13,7 @@ var audio_idx:=0
 const DETAILS = preload("res://art/details.png")
 const CASE = preload("res://art/case.png")
 const BAG = Vector2(86,845)
+const PAGE_RECT = Rect2(445,96,774,738)
 const WINDOW_SCALE = 3.10
 const WINDOW_POS = Vector2(-204.5,-222.3)
 var busy:=false
@@ -505,28 +506,19 @@ func _detail(id:String):
 	var size_on_screen=a.region.size*minf(1.36,995.0/a.region.size.x)
 	appear(picture(ui,a,Rect2((FULL.size-size_on_screen)/2,size_on_screen)),20)
 
-func _stationery(parent):
-	var page=box(parent,Rect2(445,96,774,744))
-	prop(page,"note",Rect2(0,0,774,738))
+func _journal(parent) -> Control:
+	var page=prop(parent,"note",PAGE_RECT)
+	for i in 3:
+		glyph(page,["cup","landscape","quilt"][i],Rect2(126+188*i,147,128,128),INK)
+	for i in 2:
+		glyph(page,"arrow",Rect2(264+188*i,192,39,39),Color("#8c432f"))
+	glyph(page,"bag",Rect2(119,447,124,124),INK)
+	glyph(page,"lock",Rect2(234,486,66,66),Color("#8c432f"))
 	return page
-
-func _print_note(page:Control,journal:bool):
-	if journal:
-		for i in 3:
-			glyph(page,["cup","landscape","quilt"][i],Rect2(126+188*i,147,128,128),INK)
-		for i in 2:
-			glyph(page,"arrow",Rect2(264+188*i,192,39,39),Color("#8c432f"))
-		glyph(page,"bag",Rect2(119,447,124,124),INK)
-		glyph(page,"lock",Rect2(234,486,66,66),Color("#8c432f"))
-	else:
-		glyph(page,"curtains",Rect2(212,69,320,283),INK)
-		glyph(page,"moon",Rect2(321,146,101,101),INK)
-		glyph(page,"ticket",Rect2(127,407,190,182),INK)
 
 func _page(id:String):
 	_wipe("page",.72)
-	var sheet=_stationery(ui)
-	_print_note(sheet,id=="book")
+	var sheet=_journal(ui) if id=="book" else letter(ui,PAGE_RECT)
 	appear(sheet,36)
 
 func _inspect(id:String,back:=false,turning:=false):
@@ -539,7 +531,7 @@ func _inspect(id:String,back:=false,turning:=false):
 		"key": prop(pane,"key",Rect2(390,326,884,284))
 		"paper": ticket(pane,Rect2(437,280,1000,377),false,[])
 		"stub": stub(pane,Rect2(692,218,280,500))
-		"note": _print_note(_stationery(pane),false)
+		"note": letter(pane,PAGE_RECT)
 		"ticket":
 			if back:
 				var sheet=box(pane,Rect2(332,280,1000,377))
