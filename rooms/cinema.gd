@@ -9,6 +9,7 @@ const Coffee = preload("res://rooms/cinema_coffee.gd")
 const Painter = preload("res://rooms/cinema_painter.gd")
 const Dream = preload("res://rooms/cinema_dream.gd")
 const Pop = preload("res://rooms/cinema_pop.gd")
+const Cut = preload("res://rooms/cinema_cut.gd")
 const Street = preload("res://rooms/cinema_street.gd")
 const Evening = preload("res://rooms/roof_light.gd")
 const SUN = preload("res://rooms/summer_water.gdshader")
@@ -33,6 +34,7 @@ var painter
 var dream
 var pop
 var street
+var cut
 var turning:Control
 var light:ShaderMaterial
 var projected:Control
@@ -52,6 +54,7 @@ func _init(game):
 	dream=Dream.new(g)
 	pop=Pop.new(g)
 	street=Street.new(g)
+	cut=Cut.new(g)
 	# Previously screened saves keep the finale, including access to the key.
 	if not v("color_print"):
 		if g.phase=="done":
@@ -69,7 +72,7 @@ func restore_color(id:String):
 
 func show_bag() -> bool:
 	if g.detail=="cart" and v("paid") and not v("popped"): return false
-	return g.detail in ["","machine","window","cart"]
+	return not cut.field.armed and g.detail in ["","machine","window","cart"]
 
 func notice(message:String,icon:String,hold:float) -> Panel:
 	var text_width=ceilf(g.SERIF.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,34).x)
@@ -100,6 +103,7 @@ func town(scene:TextureRect):
 	_terrace()
 	_square()
 	street.install(water)
+	cut.install()
 	if g.phase=="done" and not g.detail:
 		g.coin(g.page,"check",181,71,g._home,82,true)
 
@@ -215,7 +219,8 @@ func detail(id:String):
 				var shade=g.item("star_key",Rect2(-3,5,128,128))
 				shade.self_modulate=Color("#60391d77")
 				g.pickup("star_key","star_key",KEY)
-		_: street.show(id)
+		_:
+			if not cut.show(id): street.show(id)
 	if id in Film.SOURCES and v(id) and g.phase!="done":
 		film.receipt(id)
 
@@ -265,7 +270,7 @@ func act(id:String):
 	if not g.detail:
 		if id=="shaker" and not v("running") and g.sel in ["bulb","crank"]:
 			id="projector"
-		if street.act(id): return
+		if cut.act(id) or street.act(id): return
 	if id in GUESTS:
 		var stamps:Array=v("stamps",[]).duplicate()
 		if id not in stamps:

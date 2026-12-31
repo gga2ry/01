@@ -76,7 +76,7 @@ func install(material:ShaderMaterial):
 		g.shape("fountain",[340,873,364,838,415,832,433,771,485,754,553,832,
 			583,865,577,933,337,933],"action")
 	if not finished("running"): g.spot("clapper",Rect2(691,61,307,168),"inspect")
-	if g.detail: return
+	if g.detail or g.puzzle.cut.field.armed: return
 	var x=287 if g.phase=="done" else 181
 	var photo_button=g.coin(g.page,"photo",x,71,_index,82,finished("party"))
 	if ready() and not finished("party"):

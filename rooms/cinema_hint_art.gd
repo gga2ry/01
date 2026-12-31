@@ -33,6 +33,9 @@ var clues:Texture2D
 var items:Texture2D
 
 func place(g,parent:Control,id:String,r:Rect2):
+	if id.begins_with("cue_"):
+		g.puzzle.cut.icon(parent,id.trim_prefix("cue_"),r)
+		return
 	if id.begins_with("swatch"):
 		var mix=Painter.MIXES[int(id[-1])]
 		g.glyph(parent,"wish_ink",r,Painter.PIGMENTS[mix])

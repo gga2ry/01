@@ -99,6 +99,22 @@ func _needs(control:Control) -> Array:
 		return []
 	if control.disabled or control.kind=="default": return []
 	var id:String=control.tag
+	var cut=g.puzzle.cut
+	if cut.field.armed:
+		if id in cut.field.LOCATIONS: return ["cue_mic"]
+		if id.begins_with("Mic_"): return ["cue_"+id.trim_prefix("Mic_")]
+		return []
+	if not g.detail:
+		if id=="screen" and g.phase=="play" and cut.ok("lamps"):
+			var next=cut.missing()
+			return ["cue_slate"] if next<0 else ["cue_"+cut.MARKS[next]]
+		if id=="toast" and cut.ok("toast") and not cut.ok("chase"): return ["cue_lost"]
+		if id=="fountain" and cut.ok("chase") and not cut.ok("fishhat"): return ["cue_net"]
+		if id=="linen" and cut.ok("fishhat") and not cut.ok("dryhat"): return ["cue_blower"]
+		if id=="seats" and cut.ok("dryhat") and not cut.ok("seat"): return ["cue_chair"]
+	if id=="FloatingHat" and not cut.hats.action: return ["cue_net"]
+	if id=="Brim" and not cut.hats.action: return ["cue_blower"]
+	if id=="FetchDog" and not cut.hats.action: return ["cue_lost"]
 	match id:
 		"window","neighbour": return [] if s.get("trade") else ["popcorn"]
 		"cart","slot":

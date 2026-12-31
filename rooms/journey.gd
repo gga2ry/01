@@ -108,6 +108,8 @@ func _cancel():
 		_deselect()
 	elif detail:
 		open("")
+	elif room=="G" and puzzle.cut.field.armed:
+		puzzle.cut.board(3)
 	else:
 		_menu()
 

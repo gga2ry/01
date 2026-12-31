@@ -179,6 +179,89 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         shot("cinema-06d-footlights")
         for x in (338,844,1089):
             tap(x,804,3400 if x==1089 else 650)
+        shot("cinema-06e-production")
+
+        def task(index):
+            tap(324+254*index,464,850)
+
+        # Follow the boater from the café to the seat on the ticket.
+        tap(832,718)
+        task(0)
+        tap(930,305,2100)
+        tap(1310,685,900)
+        tap(370,236,3900)
+        tap(1310,710,2200)
+        tap(1588,74)
+        tap(1581,76)
+        task(1)
+        tap(370,236,1100)
+        tap(928,305,3800)
+        task(2)
+        tap(370,762,900)
+        tap(1070,555,2450)
+        task(3)
+        tap(1300,540,2200)
+        tap(800,500,900)
+        shot("cinema-06f-ticket")
+        tap(800,500)
+        task(4)
+        tap(1005,600,950)
+        tap(832,465,1050)
+
+        # Return from the slate to the map and enter each glowing night scene.
+        def night_scene(x,y):
+            tap(1588,74)
+            tap(x,y,850)
+
+        night_scene(191,553)
+        for x in (382,682,982,1282):
+            tap(x,783,2450 if x==1282 else 650)
+        night_scene(455,837)
+        for x in (992,352,1312):
+            tap(x,534,2100 if x==1312 else 950)
+        night_scene(1435,551)
+        for lens,x,y in ((620,536,283),(832,1083,370),(1044,810,571)):
+            tap(lens,790)
+            tap(x,y,2150 if lens==1044 else 950)
+        night_scene(1054,548)
+        for _ in range(3):
+            tap(832,790,1050)
+        shot("cinema-06g-skyline")
+        tap(832,145,950)
+        tap(632,343,950)
+        tap(625,521,2150)
+        night_scene(1230,731)
+        for x,y in ((1064,616),(1100,417),(1241,143)):
+            tap(x,y,1050)
+        tap(675,378,1550)
+
+        # Record all five sounds on location, then splice the takes in film order.
+        tap(1294,196)
+        task(0)
+        tap(314,319)
+        tap(1200,680,850)
+        tap(790,478,3300)
+        tap(276,656)
+        for x in (812,1265,812):
+            tap(x,588,700)
+        tap(1265,588,2250)
+        tap(428,548)
+        for ms in (750,750,2600):
+            tap(1055,458,ms)
+        tap(632,595)
+        tap(780,620,1300)
+        tap(1180,555,2900)
+        tap(1488,184)
+        tap(745,735,1050)
+        tap(1100,585,2900)
+        tap(1581,76)
+        shot("cinema-06h-recordings")
+        tap(832,718,1000)
+        for cue,take in enumerate((1,3,2,0,4)):
+            tap(244+168*take,778)
+            tap(320+256*cue,515)
+        shot("cinema-06i-mix")
+        tap(1390,324,11700)
         shot("cinema-07-screening")
 
         # Draw the wings of the cat's dream fish over the fountain.
@@ -206,6 +289,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
             assert r>g*1.5 and r>b*1.5, ("Missing stamp",x)
         r,g,b=color("05-night",305,68)
         assert b>r+40 and g<150, "Night projection did not start"
+        r,g,b=color("06h-recordings",575,716)
+        assert r>g+75 and r>b+75, "All four reels must unlock the mixing desk"
         assert min(color("07-screening",162,53))>175, "Missing completion check"
         r,g,b=color("08-encore",1280,98)
         assert r>215 and g>175, "Missing moon on the bonus postcard"

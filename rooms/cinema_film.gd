@@ -43,7 +43,7 @@ func project():
 	return layer
 
 func detail():
-	if g.phase=="done":
+	if g.phase=="done" or g.state.get("footlights",0)==ALL:
 		g._photo(g.canvas,"mariners",Rect2(128,72,1408,792))
 		return
 	var art=g._photo(g.canvas,"mariners",SHOW)
@@ -127,13 +127,10 @@ func _switch(i:int):
 		g.refresh()
 		g.busy=false
 		return
-	# Commit the last cue and completion together.
+	# Completing the light test unlocks the sound booth. The screening
+	# ends only after the actual movie has played with the right effects.
+	g.save()
+	g.fx("accept")
 	g.puzzle.view.reset()
-	g.win("film")
-	g.fx("applause",-6)
-	var reveal=1.35
-	var caption=g.puzzle.notice("상영이 끝났습니다","check",reveal+3.)
-	await g.get_tree().create_timer(reveal).timeout
-	g.open("")
-	caption.reparent(g.page,false)
-	g.busy=false
+	await g.get_tree().create_timer(.53).timeout
+	g.puzzle.cut.solved("lamps")
