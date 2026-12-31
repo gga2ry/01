@@ -10,14 +10,12 @@ const DIAL = preload("res://rooms/art/clockwork.png")
 const BARS = [Rect2(1122,519,65,334),Rect2(1268,380,37,479),Rect2(1398,393,25,462)]
 const WIDTHS = [.072,.050,.026]
 const LENGTHS = [.265,.321,.339]
-const FACES = [Rect2(1160,32,156,147),Rect2(1161,195,155,150),Rect2(1162,362,155,153)]
-const ORDER = [2,0,1]
+const BarberMirror = preload("res://rooms/barber_mirror.gd")
 # Actual sock fabric, cropped within the stitched edges.
 const FABRICS = [Rect2(924,117,53,53),Rect2(1069,123,52,52),Rect2(1219,110,50,50)]
 const CHANGE = [1516,273,1533,251,1650,251,1659,255,1660,760,1534,760,1517,744]
 const PORT = Rect2(98,185,329,367)
 const MIRROR = Rect2(588,152,448,149)
-const FOG_ZONE = Rect2(552,84,506,282)
 const DARK = Color("#152344")
 const RINSE_START = [1,2,1]
 const POLE_START = [2,0,3,1]
@@ -73,15 +71,15 @@ const MIST_LAYER = """
 shader_type canvas_item;
 uniform float wiped = -0.12;
 uniform vec4 patch;
-uniform bool daylight;
 void fragment() {
 	vec2 uv = (UV / TEXTURE_PIXEL_SIZE - patch.xy) / patch.zw;
 	float grain = COLOR.r;
 	float edge = length((uv-.5)*2.);
-	if (daylight) COLOR.rgb = mix(vec3(.64,.79,.92),vec3(1.,.99,.9),grain);
+	COLOR.rgb = mix(vec3(.64,.79,.92),vec3(1.,.99,.9),grain);
 	COLOR.a *= (1.-smoothstep(.36,1.,edge+grain*.07))*smoothstep(wiped,wiped+.12,uv.x);
 }
 """
+var glass:BarberMirror
 var machine := 0
 var mist_filter:Shader
 var mist:TextureRect
@@ -117,7 +115,7 @@ func _laundry():
 		g.look(Vector2(1147,410),1.045,Color("#c7d4ec"),Vector2(1503,531),Color(1.26,1.12,.92),675.)
 	else:
 		g.look(Vector2(832,468),1.,Color("#d4e1f5"),Vector2(1193,162),Color(1.2,1.09,.97),740.)
-	if not v("glass_clear"): _mist(PORT,true)
+	if not v("glass_clear"): _mist(PORT)
 	if _rinsing():
 		for i in 3:
 			_rotor(i,CENTERS[i]*SCALE,SCALE.x,g.state.coast_drums[i])
@@ -184,18 +182,18 @@ func _barber():
 	else:
 		g.look(Vector2(832,468),1.,Color("#d7e3ec"),Vector2(322,228),Color(1.21,1.16,1.05),874.)
 	if _sprayed() or g.has_item("spray"): _counter()
-	if _revealed(): _reflections(MIRROR)
-	elif _sprayed(): _mist(FOG_ZONE,false)
+	if not glass: glass=BarberMirror.new(g)
+	glass.show_glass(MIRROR)
 	if _drawer() and not g.has_item("key") and g.phase=="play":
 		_drawer_open(false)
 		g.pickup("drawer","key",Rect2(811,545,129,45))
-	if _sprayed() or g.has_item("spray"):
-		if not _drawer():
-			g.shape("mirror",[531,359,531,140,540,100,563,76,595,64,1006,64,
-				1045,74,1070,102,1079,140,1079,379,1069,408,1040,437,
-				1017,443,748,447,728,431,703,436,687,447,604,447,574,435,589,419,587,381,578,363],
-				"inspect" if _sprayed() else "action")
-	else:
+	if not _drawer():
+		g.shape("mirror",[531,359,531,140,540,100,563,76,595,64,1006,64,
+			1045,74,1070,102,1079,140,1079,379,1069,408,1040,437,
+			1017,443,748,447,728,431,703,436,687,447,604,447,574,435,589,419,587,381,578,363],
+			"inspect")
+	# The atomizer bulb overlaps the lower edge of the mirror.
+	if not _sprayed() and not g.has_item("spray"):
 		g.shape("spray",[928,490,949,465,947,429,977,412,1005,418,1015,435,
 			1010,454,991,461,975,448,974,463,996,488,996,512,984,532,942,532,929,519],"take")
 	if not _revealed() and not g.has_item("towel"):
@@ -216,10 +214,10 @@ func _barber():
 			g.shape("pole",pole_hit,"inspect")
 	if _revealed() and not _drawer():
 		for i in 3:
-			var r=Rect2(FACES[i].position*SCALE,FACES[i].size*SCALE)
+			var r=Rect2(BarberMirror.FACES[i].position*SCALE,BarberMirror.FACES[i].size*SCALE)
 			g.spot("face"+str(i),r)
 			if i in v("coast_press",[]):
-				g.crop("B",FACES[i],r).modulate=Color(1.28,1.17,.89)
+				g.crop("B",BarberMirror.FACES[i],r).modulate=Color(1.28,1.17,.89)
 	if g.has_item("key"): g.spot("lock",Rect2(1390,461,72,114),"travel")
 
 # The open compartments use their own original front, including the handle.
@@ -263,15 +261,9 @@ func act(id:String):
 			g.state.glass_clear=true
 			g.refresh()
 		elif id=="mirror" and g.sel=="spray" and not _sprayed():
-			await g.use_item(MIRROR.get_center())
-			g.fx("cloth")
-			g.state.coast_mist=true
-			g.refresh()
-			g.appear(mist,0.,.31)
-		elif id=="mirror" and g.sel=="towel" and _sprayed() and not _revealed():
-			await _wipe()
-			g.state.coast_clean=true
-			g.open("reflection")
+			await glass.spray()
+		elif id=="mirror" and g.sel=="towel" and not _revealed():
+			await glass.wipe()
 		elif id=="lock" and g.sel=="key" and _drawer():
 			await g.use_item(Vector2(1407,540))
 			g.fx("key")
@@ -298,7 +290,7 @@ func act(id:String):
 			g.open("pole")
 		"band0","band1","band2","band3": await _swap_band(id.right(1).to_int())
 		"mirror":
-			if _sprayed() and not g.detail: g.open("reflection")
+			if not g.detail: g.open("reflection")
 			else: g.no()
 		"drawer": g.give("key",Vector2(876,567))
 		"face0","face1","face2": _press(id.right(1).to_int())
@@ -356,10 +348,8 @@ func detail(id:String):
 			var rim=ShaderMaterial.new()
 			rim.shader=rim_shader
 			mirror.material=rim
-			if _revealed():
-				_reflections(Rect2(438,402,806.4,268.2))
-			else:
-				_mist(Rect2(366,255,914,439),false)
+			glass.show_glass(Rect2(438,402,806.4,268.2))
+			if not _revealed():
 				g.shape("mirror",[340,580,340,368,355,310,404,265,455,240,
 					1224,240,1290,285,1326,355,1326,580,1302,640,1236,689,419,689,361,645])
 
@@ -419,25 +409,17 @@ func _swap_band(i:int):
 		g.busy=false
 		g.refresh()
 
-func _mist(rect:Rect2,daylight:bool):
+func _mist(rect:Rect2):
 	if not mist_filter:
 		mist_filter=Shader.new()
 		mist_filter.code=MIST_LAYER
-	var patch=Rect2(539,87,58,57) if daylight else Rect2(1450,163,140,282)
+	var patch=Rect2(539,87,58,57)
 	mist=g.crop(g.room,patch,rect)
 	mist.modulate.a=.93
 	var mat=ShaderMaterial.new()
 	mat.shader=mist_filter
 	mat.set_shader_parameter("patch",Vector4(patch.position.x,patch.position.y,patch.size.x,patch.size.y))
-	mat.set_shader_parameter("daylight",daylight)
 	mist.material=mat
-
-func _reflections(where:Rect2):
-	for i in 3:
-		var width:=where.size.x/3.
-		var photo=g.crop("B",FACES[ORDER[i]],Rect2(where.position+Vector2(width*i,0),Vector2(width,where.size.y)))
-		photo.flip_h=true
-		photo.modulate=Color(.91,.94,1,.93)
 
 func _press(i:int):
 	if not _revealed() or _drawer(): return
@@ -449,7 +431,7 @@ func _press(i:int):
 		g.refresh()
 		return
 	g.state.coast_press=[]
-	if buttons!=ORDER:
+	if buttons!=BarberMirror.ORDER:
 		g.refresh()
 		g.no()
 		return
