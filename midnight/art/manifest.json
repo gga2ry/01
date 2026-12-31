@@ -1,0 +1,1839 @@
+{
+  "name": "심야열차 · 마지막 승차권  |  07호 객실",
+  "width": 1664,
+  "height": 936,
+  "order": "bottom-to-top",
+  "coordinates": "native canvas, pixels, x right / y down, top left origin",
+  "layers": [
+    {
+      "name": "01 · 점등   /   황금빛 독서등",
+      "id": "Amber",
+      "visible": true,
+      "layers": [
+        {
+          "name": "01   창밖 · 겹풍경",
+          "id": "Amber_01",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_01-sky",
+              "name": "별이 뜬 하늘 · 여분 포함",
+              "path": "Amber/01-sky.png",
+              "x": 16,
+              "y": 14,
+              "width": 481,
+              "height": 538,
+              "visible": true
+            },
+            {
+              "id": "Amber_02-crescent",
+              "name": "초승달과 달무리",
+              "path": "Amber/02-crescent.png",
+              "x": 196,
+              "y": 124,
+              "width": 78,
+              "height": 78,
+              "visible": true,
+              "anchor": [
+                234,
+                164
+              ]
+            },
+            {
+              "id": "Amber_03-comet",
+              "name": "별똥별",
+              "path": "Amber/03-comet.png",
+              "x": 297,
+              "y": 153,
+              "width": 107,
+              "height": 57,
+              "visible": true,
+              "anchor": [
+                389,
+                164
+              ]
+            },
+            {
+              "id": "Amber_04-range",
+              "name": "설산과 안개",
+              "path": "Amber/04-range.png",
+              "x": 16,
+              "y": 206,
+              "width": 481,
+              "height": 237,
+              "visible": true
+            },
+            {
+              "id": "Amber_05-lake",
+              "name": "산속 호수",
+              "path": "Amber/05-lake.png",
+              "x": 16,
+              "y": 391,
+              "width": 481,
+              "height": 161,
+              "visible": true
+            },
+            {
+              "name": "01a   먼 마을과 그 불빛",
+              "id": "Amber_01a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_06a-reflection",
+                  "name": "물에 비친 불빛",
+                  "path": "Amber/06a-reflection.png",
+                  "x": 269,
+                  "y": 395,
+                  "width": 226,
+                  "height": 110,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_06-village",
+                  "name": "산기슭의 마을",
+                  "path": "Amber/06-village.png",
+                  "x": 213,
+                  "y": 244,
+                  "width": 284,
+                  "height": 162,
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "id": "Amber_07-pines",
+              "name": "가까운 소나무",
+              "path": "Amber/07-pines.png",
+              "x": 16,
+              "y": 307,
+              "width": 285,
+              "height": 239,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "02   차체와 복도",
+          "id": "Amber_02",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_08-passage",
+              "name": "복도 · 문 뒤의 소실점",
+              "path": "Amber/08-passage.png",
+              "x": 1131,
+              "y": 62,
+              "width": 348,
+              "height": 734,
+              "visible": true
+            },
+            {
+              "id": "Amber_09-floor",
+              "name": "별무늬 카펫과 문턱",
+              "path": "Amber/09-floor.png",
+              "x": 0,
+              "y": 785,
+              "width": 1664,
+              "height": 151,
+              "visible": true
+            },
+            {
+              "id": "Amber_10-interior",
+              "name": "차체 · 창과 출입구가 뚫린 내벽",
+              "path": "Amber/10-interior.png",
+              "x": 0,
+              "y": 0,
+              "width": 1664,
+              "height": 922,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "03   침대 · 창가",
+          "id": "Amber_03",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_11-bed-sh",
+              "name": "침대 옆과 아래의 그림자",
+              "path": "Amber/11-bed-sh.png",
+              "x": 808,
+              "y": 644,
+              "width": 63,
+              "height": 292,
+              "visible": true
+            },
+            {
+              "id": "Amber_12-headboard",
+              "name": "곡목 헤드보드",
+              "path": "Amber/12-headboard.png",
+              "x": 544,
+              "y": 390,
+              "width": 331,
+              "height": 186,
+              "visible": true
+            },
+            {
+              "id": "Amber_13-mattress",
+              "name": "매트리스와 시트",
+              "path": "Amber/13-mattress.png",
+              "x": 0,
+              "y": 553,
+              "width": 846,
+              "height": 383,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "04   좌우 커튼",
+          "id": "Amber_04",
+          "visible": true,
+          "layers": [
+            {
+              "name": "04a   왼쪽 커튼",
+              "id": "Amber_04a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_14-velvet-L",
+                  "name": "왼쪽 청록 벨벳",
+                  "path": "Amber/14-velvet-L.png",
+                  "x": 0,
+                  "y": 0,
+                  "width": 189,
+                  "height": 701,
+                  "visible": true,
+                  "anchor": [
+                    77,
+                    19
+                  ]
+                },
+                {
+                  "id": "Amber_15-tie-L",
+                  "name": "왼쪽 매듭과 술",
+                  "path": "Amber/15-tie-L.png",
+                  "x": 0,
+                  "y": 382,
+                  "width": 75,
+                  "height": 191,
+                  "visible": true,
+                  "anchor": [
+                    41,
+                    416
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "04b   오른쪽 커튼",
+              "id": "Amber_04b",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_16-velvet-R",
+                  "name": "오른쪽 청록 벨벳",
+                  "path": "Amber/16-velvet-R.png",
+                  "x": 475,
+                  "y": 118,
+                  "width": 104,
+                  "height": 424,
+                  "visible": true,
+                  "anchor": [
+                    531,
+                    141
+                  ]
+                },
+                {
+                  "id": "Amber_17-tie-R",
+                  "name": "오른쪽 매듭과 술",
+                  "path": "Amber/17-tie-R.png",
+                  "x": 506,
+                  "y": 377,
+                  "width": 46,
+                  "height": 107,
+                  "visible": true,
+                  "anchor": [
+                    533,
+                    391
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "05   베개와 침구",
+          "id": "Amber_05",
+          "visible": true,
+          "layers": [
+            {
+              "name": "05a   베개와 그림자",
+              "id": "Amber_05a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_18a-pillow-sh",
+                  "name": "베개 밑의 그림자",
+                  "path": "Amber/18a-pillow-sh.png",
+                  "x": 453,
+                  "y": 561,
+                  "width": 383,
+                  "height": 80,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_18-pillow",
+                  "name": "베개",
+                  "path": "Amber/18-pillow.png",
+                  "x": 493,
+                  "y": 460,
+                  "width": 358,
+                  "height": 156,
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "id": "Amber_19-quilt",
+              "name": "별자리 담요 · 접힌 시트 포함",
+              "path": "Amber/19-quilt.png",
+              "x": 0,
+              "y": 572,
+              "width": 843,
+              "height": 364,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "06   선반과 여행 가방",
+          "id": "Amber_06",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_20-rack-shadow",
+              "name": "짐 선반 아래 그림자",
+              "path": "Amber/20-rack-shadow.png",
+              "x": 577,
+              "y": 145,
+              "width": 477,
+              "height": 125,
+              "visible": true
+            },
+            {
+              "id": "Amber_21-case",
+              "name": "가죽 여행 가방 · 손잡이 포함",
+              "path": "Amber/21-case.png",
+              "x": 671,
+              "y": 45,
+              "width": 314,
+              "height": 146,
+              "visible": true
+            },
+            {
+              "id": "Amber_22-shelf",
+              "name": "황동 짐 선반과 지지대",
+              "path": "Amber/22-shelf.png",
+              "x": 595,
+              "y": 141,
+              "width": 443,
+              "height": 109,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "07   벽의 풍경화",
+          "id": "Amber_07",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_23-art-shadow",
+              "name": "액자 그림자",
+              "path": "Amber/23-art-shadow.png",
+              "x": 744,
+              "y": 218,
+              "width": 219,
+              "height": 161,
+              "visible": true
+            },
+            {
+              "id": "Amber_24-picture",
+              "name": "호숫가의 낮 · 그림",
+              "path": "Amber/24-picture.png",
+              "x": 784,
+              "y": 248,
+              "width": 147,
+              "height": 90,
+              "visible": true
+            },
+            {
+              "id": "Amber_25-frame",
+              "name": "금빛 액자",
+              "path": "Amber/25-frame.png",
+              "x": 765,
+              "y": 230,
+              "width": 184,
+              "height": 128,
+              "visible": true,
+              "anchor": [
+                857,
+                235
+              ]
+            }
+          ]
+        },
+        {
+          "name": "08   협탁 · 서랍",
+          "id": "Amber_08",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_26a-desk-sh",
+              "name": "협탁 아래의 그림자",
+              "path": "Amber/26a-desk-sh.png",
+              "x": 831,
+              "y": 625,
+              "width": 295,
+              "height": 272,
+              "visible": true
+            },
+            {
+              "id": "Amber_26-desk",
+              "name": "협탁과 빈 상판",
+              "path": "Amber/26-desk.png",
+              "x": 828,
+              "y": 533,
+              "width": 284,
+              "height": 330,
+              "visible": true
+            },
+            {
+              "id": "Amber_27-envelope",
+              "name": "숨은 편지",
+              "path": "Amber/27-envelope.png",
+              "x": 944,
+              "y": 648,
+              "width": 71,
+              "height": 28,
+              "visible": true,
+              "anchor": [
+                980,
+                662
+              ]
+            },
+            {
+              "name": "08a   서랍 앞판과 손잡이",
+              "id": "Amber_08a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_28-drawer",
+                  "name": "닫힌 서랍 앞판",
+                  "path": "Amber/28-drawer.png",
+                  "x": 870,
+                  "y": 630,
+                  "width": 207,
+                  "height": 50,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_29-pull",
+                  "name": "서랍 손잡이",
+                  "path": "Amber/29-pull.png",
+                  "x": 943,
+                  "y": 642,
+                  "width": 59,
+                  "height": 27,
+                  "visible": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "09   독서등",
+          "id": "Amber_09",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_30-lamp-sh",
+              "name": "등받침 그림자",
+              "path": "Amber/30-lamp-sh.png",
+              "x": 970,
+              "y": 537,
+              "width": 65,
+              "height": 32,
+              "visible": true
+            },
+            {
+              "id": "Amber_31-lamp-foot",
+              "name": "기둥과 등받침",
+              "path": "Amber/31-lamp-foot.png",
+              "x": 918,
+              "y": 341,
+              "width": 154,
+              "height": 220,
+              "visible": true
+            },
+            {
+              "id": "Amber_32-chain",
+              "name": "당김줄",
+              "path": "Amber/32-chain.png",
+              "x": 959,
+              "y": 446,
+              "width": 12,
+              "height": 40,
+              "visible": true,
+              "anchor": [
+                966,
+                448
+              ]
+            },
+            {
+              "id": "Amber_33-shade",
+              "name": "주름 갓과 꼭지",
+              "path": "Amber/33-shade.png",
+              "x": 918,
+              "y": 341,
+              "width": 154,
+              "height": 111,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "10   여행 일지와 승차권",
+          "id": "Amber_10",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_34-book-sh",
+              "name": "일지 그림자",
+              "path": "Amber/34-book-sh.png",
+              "x": 836,
+              "y": 558,
+              "width": 145,
+              "height": 57,
+              "visible": true
+            },
+            {
+              "id": "Amber_35-diary",
+              "name": "일지 · 내지와 뒤표지",
+              "path": "Amber/35-diary.png",
+              "x": 847,
+              "y": 533,
+              "width": 129,
+              "height": 71,
+              "visible": true
+            },
+            {
+              "name": "10a   승차권",
+              "id": "Amber_10a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_36-paper-sh",
+                  "name": "표 아래 그림자",
+                  "path": "Amber/36-paper-sh.png",
+                  "x": 862,
+                  "y": 578,
+                  "width": 68,
+                  "height": 40,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_37-ticket",
+                  "name": "열차 승차권 · 책갈피",
+                  "path": "Amber/37-ticket.png",
+                  "x": 869,
+                  "y": 563,
+                  "width": 69,
+                  "height": 51,
+                  "visible": true,
+                  "anchor": [
+                    891,
+                    605
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "Amber_38-leather",
+              "name": "일지 · 앞표지",
+              "path": "Amber/38-leather.png",
+              "x": 847,
+              "y": 533,
+              "width": 128,
+              "height": 55,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "11   찻잔과 홍차",
+          "id": "Amber_11",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_39-china-sh",
+              "name": "접시 그림자",
+              "path": "Amber/39-china-sh.png",
+              "x": 1016,
+              "y": 573,
+              "width": 91,
+              "height": 29,
+              "visible": true
+            },
+            {
+              "id": "Amber_40-saucer",
+              "name": "꽃무늬 받침",
+              "path": "Amber/40-saucer.png",
+              "x": 1016,
+              "y": 559,
+              "width": 80,
+              "height": 30,
+              "visible": true
+            },
+            {
+              "name": "11a   찻잔 · 잔을 들 때",
+              "id": "Amber_11a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_41-cup",
+                  "name": "찻잔 · 뚫린 손잡이",
+                  "path": "Amber/41-cup.png",
+                  "x": 1031,
+                  "y": 532,
+                  "width": 66,
+                  "height": 46,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_42-tea",
+                  "name": "홍차 수면",
+                  "path": "Amber/42-tea.png",
+                  "x": 1035,
+                  "y": 534,
+                  "width": 45,
+                  "height": 10,
+                  "visible": true,
+                  "anchor": [
+                    1057,
+                    539
+                  ]
+                },
+                {
+                  "id": "Amber_63-steam",
+                  "name": "홍차에서 피어나는 김",
+                  "path": "Amber/63-steam.png",
+                  "x": 1042,
+                  "y": 479,
+                  "width": 25,
+                  "height": 59,
+                  "visible": true,
+                  "anchor": [
+                    1057,
+                    537
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "12   07호 미닫이문",
+          "id": "Amber_12",
+          "visible": true,
+          "layers": [
+            {
+              "name": "12a   문짝과 금구",
+              "id": "Amber_12a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_43-leaf",
+                  "name": "원목 미닫이문",
+                  "path": "Amber/43-leaf.png",
+                  "x": 1132,
+                  "y": 69,
+                  "width": 337,
+                  "height": 714,
+                  "visible": true,
+                  "anchor": [
+                    1139,
+                    782
+                  ]
+                },
+                {
+                  "id": "Amber_44-token-sh",
+                  "name": "문패 그림자",
+                  "path": "Amber/44-token-sh.png",
+                  "x": 1252,
+                  "y": 128,
+                  "width": 96,
+                  "height": 60,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_45-number",
+                  "name": "07호 문패",
+                  "path": "Amber/45-number.png",
+                  "x": 1254,
+                  "y": 129,
+                  "width": 87,
+                  "height": 52,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_46-handle-sh",
+                  "name": "손잡이 그림자",
+                  "path": "Amber/46-handle-sh.png",
+                  "x": 1434,
+                  "y": 400,
+                  "width": 35,
+                  "height": 95,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_47-grip",
+                  "name": "매입 손잡이",
+                  "path": "Amber/47-grip.png",
+                  "x": 1434,
+                  "y": 399,
+                  "width": 30,
+                  "height": 86,
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "name": "12b   황동 검표기",
+              "id": "Amber_12b",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_48-machine-sh",
+                  "name": "검표기 그림자",
+                  "path": "Amber/48-machine-sh.png",
+                  "x": 1219,
+                  "y": 220,
+                  "width": 157,
+                  "height": 207,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_49-brass",
+                  "name": "본체 · 황동 바탕",
+                  "path": "Amber/49-brass.png",
+                  "x": 1222,
+                  "y": 217,
+                  "width": 141,
+                  "height": 196,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_50-enamel",
+                  "name": "법랑 풍경판",
+                  "path": "Amber/50-enamel.png",
+                  "x": 1238,
+                  "y": 248,
+                  "width": 108,
+                  "height": 49,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_51-bezel",
+                  "name": "풍경판 테두리",
+                  "path": "Amber/51-bezel.png",
+                  "x": 1235,
+                  "y": 246,
+                  "width": 114,
+                  "height": 54,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_52-slot",
+                  "name": "표 투입구",
+                  "path": "Amber/52-slot.png",
+                  "x": 1247,
+                  "y": 309,
+                  "width": 93,
+                  "height": 24,
+                  "visible": true
+                },
+                {
+                  "name": "12c   누름단추 · 왼쪽 위부터",
+                  "id": "Amber_12c",
+                  "visible": true,
+                  "layers": [
+                    {
+                      "id": "Amber_53-key1",
+                      "name": "버튼 1",
+                      "path": "Amber/53-key1.png",
+                      "x": 1252,
+                      "y": 344,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1263,
+                        354
+                      ]
+                    },
+                    {
+                      "id": "Amber_54-key2",
+                      "name": "버튼 2",
+                      "path": "Amber/54-key2.png",
+                      "x": 1283,
+                      "y": 344,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1294,
+                        354
+                      ]
+                    },
+                    {
+                      "id": "Amber_55-key3",
+                      "name": "버튼 3",
+                      "path": "Amber/55-key3.png",
+                      "x": 1314,
+                      "y": 344,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1325,
+                        354
+                      ]
+                    },
+                    {
+                      "id": "Amber_56-key4",
+                      "name": "버튼 4",
+                      "path": "Amber/56-key4.png",
+                      "x": 1252,
+                      "y": 373,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1263,
+                        383
+                      ]
+                    },
+                    {
+                      "id": "Amber_57-key5",
+                      "name": "버튼 5",
+                      "path": "Amber/57-key5.png",
+                      "x": 1283,
+                      "y": 373,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1294,
+                        383
+                      ]
+                    },
+                    {
+                      "id": "Amber_58-key6",
+                      "name": "버튼 6",
+                      "path": "Amber/58-key6.png",
+                      "x": 1314,
+                      "y": 373,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1325,
+                        383
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "13   벽걸이와 코트",
+          "id": "Amber_13",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Amber_59-hook-sh",
+              "name": "벽걸이 그림자",
+              "path": "Amber/59-hook-sh.png",
+              "x": 1575,
+              "y": 147,
+              "width": 60,
+              "height": 66,
+              "visible": true
+            },
+            {
+              "id": "Amber_60-hook",
+              "name": "황동 벽걸이",
+              "path": "Amber/60-hook.png",
+              "x": 1562,
+              "y": 141,
+              "width": 68,
+              "height": 58,
+              "visible": true
+            },
+            {
+              "name": "13a   여행 코트와 그림자",
+              "id": "Amber_13a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Amber_61-coat-sh",
+                  "name": "코트 그림자",
+                  "path": "Amber/61-coat-sh.png",
+                  "x": 1487,
+                  "y": 185,
+                  "width": 177,
+                  "height": 622,
+                  "visible": true
+                },
+                {
+                  "id": "Amber_62-coat",
+                  "name": "남색 여행 코트",
+                  "path": "Amber/62-coat.png",
+                  "x": 1491,
+                  "y": 177,
+                  "width": 173,
+                  "height": 584,
+                  "visible": true,
+                  "anchor": [
+                    1595,
+                    179
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 · 소등   /   파란 달빛",
+      "id": "Moon",
+      "visible": false,
+      "layers": [
+        {
+          "name": "01   창밖 · 겹풍경",
+          "id": "Moon_01",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_01-sky",
+              "name": "별이 뜬 하늘 · 여분 포함",
+              "path": "Moon/01-sky.png",
+              "x": 16,
+              "y": 14,
+              "width": 481,
+              "height": 538,
+              "visible": true
+            },
+            {
+              "id": "Moon_02-crescent",
+              "name": "초승달과 달무리",
+              "path": "Moon/02-crescent.png",
+              "x": 196,
+              "y": 124,
+              "width": 78,
+              "height": 78,
+              "visible": true,
+              "anchor": [
+                234,
+                164
+              ]
+            },
+            {
+              "id": "Moon_03-comet",
+              "name": "별똥별",
+              "path": "Moon/03-comet.png",
+              "x": 297,
+              "y": 153,
+              "width": 107,
+              "height": 57,
+              "visible": true,
+              "anchor": [
+                389,
+                164
+              ]
+            },
+            {
+              "id": "Moon_04-range",
+              "name": "설산과 안개",
+              "path": "Moon/04-range.png",
+              "x": 16,
+              "y": 206,
+              "width": 481,
+              "height": 237,
+              "visible": true
+            },
+            {
+              "id": "Moon_05-lake",
+              "name": "산속 호수",
+              "path": "Moon/05-lake.png",
+              "x": 16,
+              "y": 391,
+              "width": 481,
+              "height": 161,
+              "visible": true
+            },
+            {
+              "name": "01a   먼 마을과 그 불빛",
+              "id": "Moon_01a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_06a-reflection",
+                  "name": "물에 비친 불빛",
+                  "path": "Moon/06a-reflection.png",
+                  "x": 269,
+                  "y": 395,
+                  "width": 226,
+                  "height": 110,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_06-village",
+                  "name": "산기슭의 마을",
+                  "path": "Moon/06-village.png",
+                  "x": 213,
+                  "y": 244,
+                  "width": 284,
+                  "height": 162,
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "id": "Moon_07-pines",
+              "name": "가까운 소나무",
+              "path": "Moon/07-pines.png",
+              "x": 16,
+              "y": 307,
+              "width": 285,
+              "height": 239,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "02   차체와 복도",
+          "id": "Moon_02",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_08-passage",
+              "name": "복도 · 문 뒤의 소실점",
+              "path": "Moon/08-passage.png",
+              "x": 1131,
+              "y": 62,
+              "width": 348,
+              "height": 734,
+              "visible": true
+            },
+            {
+              "id": "Moon_09-floor",
+              "name": "별무늬 카펫과 문턱",
+              "path": "Moon/09-floor.png",
+              "x": 0,
+              "y": 785,
+              "width": 1664,
+              "height": 151,
+              "visible": true
+            },
+            {
+              "id": "Moon_10-interior",
+              "name": "차체 · 창과 출입구가 뚫린 내벽",
+              "path": "Moon/10-interior.png",
+              "x": 0,
+              "y": 0,
+              "width": 1664,
+              "height": 922,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "03   침대 · 창가",
+          "id": "Moon_03",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_11-bed-sh",
+              "name": "침대 옆과 아래의 그림자",
+              "path": "Moon/11-bed-sh.png",
+              "x": 808,
+              "y": 644,
+              "width": 63,
+              "height": 292,
+              "visible": true
+            },
+            {
+              "id": "Moon_12-headboard",
+              "name": "곡목 헤드보드",
+              "path": "Moon/12-headboard.png",
+              "x": 544,
+              "y": 390,
+              "width": 331,
+              "height": 186,
+              "visible": true
+            },
+            {
+              "id": "Moon_13-mattress",
+              "name": "매트리스와 시트",
+              "path": "Moon/13-mattress.png",
+              "x": 0,
+              "y": 553,
+              "width": 846,
+              "height": 383,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "04   좌우 커튼",
+          "id": "Moon_04",
+          "visible": true,
+          "layers": [
+            {
+              "name": "04a   왼쪽 커튼",
+              "id": "Moon_04a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_14-velvet-L",
+                  "name": "왼쪽 청록 벨벳",
+                  "path": "Moon/14-velvet-L.png",
+                  "x": 0,
+                  "y": 0,
+                  "width": 189,
+                  "height": 701,
+                  "visible": true,
+                  "anchor": [
+                    77,
+                    19
+                  ]
+                },
+                {
+                  "id": "Moon_15-tie-L",
+                  "name": "왼쪽 매듭과 술",
+                  "path": "Moon/15-tie-L.png",
+                  "x": 0,
+                  "y": 382,
+                  "width": 75,
+                  "height": 191,
+                  "visible": true,
+                  "anchor": [
+                    41,
+                    416
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "04b   오른쪽 커튼",
+              "id": "Moon_04b",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_16-velvet-R",
+                  "name": "오른쪽 청록 벨벳",
+                  "path": "Moon/16-velvet-R.png",
+                  "x": 475,
+                  "y": 118,
+                  "width": 104,
+                  "height": 424,
+                  "visible": true,
+                  "anchor": [
+                    531,
+                    141
+                  ]
+                },
+                {
+                  "id": "Moon_17-tie-R",
+                  "name": "오른쪽 매듭과 술",
+                  "path": "Moon/17-tie-R.png",
+                  "x": 506,
+                  "y": 377,
+                  "width": 46,
+                  "height": 107,
+                  "visible": true,
+                  "anchor": [
+                    533,
+                    391
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "05   베개와 침구",
+          "id": "Moon_05",
+          "visible": true,
+          "layers": [
+            {
+              "name": "05a   베개와 그림자",
+              "id": "Moon_05a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_18a-pillow-sh",
+                  "name": "베개 밑의 그림자",
+                  "path": "Moon/18a-pillow-sh.png",
+                  "x": 453,
+                  "y": 561,
+                  "width": 383,
+                  "height": 81,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_18-pillow",
+                  "name": "베개",
+                  "path": "Moon/18-pillow.png",
+                  "x": 493,
+                  "y": 460,
+                  "width": 358,
+                  "height": 156,
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "id": "Moon_19-quilt",
+              "name": "별자리 담요 · 접힌 시트 포함",
+              "path": "Moon/19-quilt.png",
+              "x": 0,
+              "y": 572,
+              "width": 843,
+              "height": 364,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "06   선반과 여행 가방",
+          "id": "Moon_06",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_20-rack-shadow",
+              "name": "짐 선반 아래 그림자",
+              "path": "Moon/20-rack-shadow.png",
+              "x": 577,
+              "y": 145,
+              "width": 477,
+              "height": 125,
+              "visible": true
+            },
+            {
+              "id": "Moon_21-case",
+              "name": "가죽 여행 가방 · 손잡이 포함",
+              "path": "Moon/21-case.png",
+              "x": 671,
+              "y": 45,
+              "width": 314,
+              "height": 146,
+              "visible": true
+            },
+            {
+              "id": "Moon_22-shelf",
+              "name": "황동 짐 선반과 지지대",
+              "path": "Moon/22-shelf.png",
+              "x": 595,
+              "y": 141,
+              "width": 443,
+              "height": 109,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "07   벽의 풍경화",
+          "id": "Moon_07",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_23-art-shadow",
+              "name": "액자 그림자",
+              "path": "Moon/23-art-shadow.png",
+              "x": 744,
+              "y": 218,
+              "width": 219,
+              "height": 161,
+              "visible": true
+            },
+            {
+              "id": "Moon_24-picture",
+              "name": "호숫가의 낮 · 그림",
+              "path": "Moon/24-picture.png",
+              "x": 784,
+              "y": 248,
+              "width": 147,
+              "height": 90,
+              "visible": true
+            },
+            {
+              "id": "Moon_25-frame",
+              "name": "금빛 액자",
+              "path": "Moon/25-frame.png",
+              "x": 765,
+              "y": 230,
+              "width": 184,
+              "height": 128,
+              "visible": true,
+              "anchor": [
+                857,
+                235
+              ]
+            }
+          ]
+        },
+        {
+          "name": "08   협탁 · 서랍",
+          "id": "Moon_08",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_26a-desk-sh",
+              "name": "협탁 아래의 그림자",
+              "path": "Moon/26a-desk-sh.png",
+              "x": 831,
+              "y": 626,
+              "width": 295,
+              "height": 271,
+              "visible": true
+            },
+            {
+              "id": "Moon_26-desk",
+              "name": "협탁과 빈 상판",
+              "path": "Moon/26-desk.png",
+              "x": 828,
+              "y": 533,
+              "width": 284,
+              "height": 330,
+              "visible": true
+            },
+            {
+              "id": "Moon_27-envelope",
+              "name": "숨은 편지",
+              "path": "Moon/27-envelope.png",
+              "x": 944,
+              "y": 648,
+              "width": 71,
+              "height": 28,
+              "visible": true,
+              "anchor": [
+                980,
+                662
+              ]
+            },
+            {
+              "name": "08a   서랍 앞판과 손잡이",
+              "id": "Moon_08a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_28-drawer",
+                  "name": "닫힌 서랍 앞판",
+                  "path": "Moon/28-drawer.png",
+                  "x": 870,
+                  "y": 630,
+                  "width": 207,
+                  "height": 50,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_29-pull",
+                  "name": "서랍 손잡이",
+                  "path": "Moon/29-pull.png",
+                  "x": 943,
+                  "y": 642,
+                  "width": 59,
+                  "height": 27,
+                  "visible": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "09   독서등",
+          "id": "Moon_09",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_30-lamp-sh",
+              "name": "등받침 그림자",
+              "path": "Moon/30-lamp-sh.png",
+              "x": 970,
+              "y": 537,
+              "width": 65,
+              "height": 32,
+              "visible": true
+            },
+            {
+              "id": "Moon_31-lamp-foot",
+              "name": "기둥과 등받침",
+              "path": "Moon/31-lamp-foot.png",
+              "x": 918,
+              "y": 341,
+              "width": 154,
+              "height": 220,
+              "visible": true
+            },
+            {
+              "id": "Moon_32-chain",
+              "name": "당김줄",
+              "path": "Moon/32-chain.png",
+              "x": 959,
+              "y": 446,
+              "width": 12,
+              "height": 40,
+              "visible": true,
+              "anchor": [
+                966,
+                448
+              ]
+            },
+            {
+              "id": "Moon_33-shade",
+              "name": "주름 갓과 꼭지",
+              "path": "Moon/33-shade.png",
+              "x": 918,
+              "y": 341,
+              "width": 154,
+              "height": 111,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "10   여행 일지와 승차권",
+          "id": "Moon_10",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_34-book-sh",
+              "name": "일지 그림자",
+              "path": "Moon/34-book-sh.png",
+              "x": 836,
+              "y": 558,
+              "width": 145,
+              "height": 58,
+              "visible": true
+            },
+            {
+              "id": "Moon_35-diary",
+              "name": "일지 · 내지와 뒤표지",
+              "path": "Moon/35-diary.png",
+              "x": 847,
+              "y": 533,
+              "width": 129,
+              "height": 71,
+              "visible": true
+            },
+            {
+              "name": "10a   승차권",
+              "id": "Moon_10a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_36-paper-sh",
+                  "name": "표 아래 그림자",
+                  "path": "Moon/36-paper-sh.png",
+                  "x": 862,
+                  "y": 578,
+                  "width": 68,
+                  "height": 40,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_37-ticket",
+                  "name": "열차 승차권 · 책갈피",
+                  "path": "Moon/37-ticket.png",
+                  "x": 869,
+                  "y": 563,
+                  "width": 69,
+                  "height": 51,
+                  "visible": true,
+                  "anchor": [
+                    891,
+                    605
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "Moon_38-leather",
+              "name": "일지 · 앞표지",
+              "path": "Moon/38-leather.png",
+              "x": 847,
+              "y": 533,
+              "width": 128,
+              "height": 55,
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "11   찻잔과 홍차",
+          "id": "Moon_11",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_39-china-sh",
+              "name": "접시 그림자",
+              "path": "Moon/39-china-sh.png",
+              "x": 1016,
+              "y": 573,
+              "width": 91,
+              "height": 29,
+              "visible": true
+            },
+            {
+              "id": "Moon_40-saucer",
+              "name": "꽃무늬 받침",
+              "path": "Moon/40-saucer.png",
+              "x": 1016,
+              "y": 559,
+              "width": 80,
+              "height": 30,
+              "visible": true
+            },
+            {
+              "name": "11a   찻잔 · 잔을 들 때",
+              "id": "Moon_11a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_41-cup",
+                  "name": "찻잔 · 뚫린 손잡이",
+                  "path": "Moon/41-cup.png",
+                  "x": 1031,
+                  "y": 532,
+                  "width": 66,
+                  "height": 46,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_42-tea",
+                  "name": "홍차 수면",
+                  "path": "Moon/42-tea.png",
+                  "x": 1035,
+                  "y": 534,
+                  "width": 45,
+                  "height": 10,
+                  "visible": true,
+                  "anchor": [
+                    1057,
+                    539
+                  ]
+                },
+                {
+                  "id": "Moon_63-steam",
+                  "name": "홍차에서 피어나는 김",
+                  "path": "Moon/63-steam.png",
+                  "x": 1047,
+                  "y": 479,
+                  "width": 20,
+                  "height": 58,
+                  "visible": true,
+                  "anchor": [
+                    1057,
+                    537
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "12   07호 미닫이문",
+          "id": "Moon_12",
+          "visible": true,
+          "layers": [
+            {
+              "name": "12a   문짝과 금구",
+              "id": "Moon_12a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_43-leaf",
+                  "name": "원목 미닫이문",
+                  "path": "Moon/43-leaf.png",
+                  "x": 1132,
+                  "y": 69,
+                  "width": 337,
+                  "height": 714,
+                  "visible": true,
+                  "anchor": [
+                    1139,
+                    782
+                  ]
+                },
+                {
+                  "id": "Moon_44-token-sh",
+                  "name": "문패 그림자",
+                  "path": "Moon/44-token-sh.png",
+                  "x": 1252,
+                  "y": 128,
+                  "width": 96,
+                  "height": 60,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_45-number",
+                  "name": "07호 문패",
+                  "path": "Moon/45-number.png",
+                  "x": 1254,
+                  "y": 129,
+                  "width": 87,
+                  "height": 52,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_46-handle-sh",
+                  "name": "손잡이 그림자",
+                  "path": "Moon/46-handle-sh.png",
+                  "x": 1434,
+                  "y": 400,
+                  "width": 35,
+                  "height": 95,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_47-grip",
+                  "name": "매입 손잡이",
+                  "path": "Moon/47-grip.png",
+                  "x": 1434,
+                  "y": 399,
+                  "width": 30,
+                  "height": 86,
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "name": "12b   황동 검표기",
+              "id": "Moon_12b",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_48-machine-sh",
+                  "name": "검표기 그림자",
+                  "path": "Moon/48-machine-sh.png",
+                  "x": 1219,
+                  "y": 220,
+                  "width": 157,
+                  "height": 207,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_49-brass",
+                  "name": "본체 · 황동 바탕",
+                  "path": "Moon/49-brass.png",
+                  "x": 1222,
+                  "y": 217,
+                  "width": 141,
+                  "height": 196,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_50-enamel",
+                  "name": "법랑 풍경판",
+                  "path": "Moon/50-enamel.png",
+                  "x": 1238,
+                  "y": 248,
+                  "width": 108,
+                  "height": 49,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_51-bezel",
+                  "name": "풍경판 테두리",
+                  "path": "Moon/51-bezel.png",
+                  "x": 1235,
+                  "y": 246,
+                  "width": 114,
+                  "height": 54,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_52-slot",
+                  "name": "표 투입구",
+                  "path": "Moon/52-slot.png",
+                  "x": 1247,
+                  "y": 309,
+                  "width": 93,
+                  "height": 24,
+                  "visible": true
+                },
+                {
+                  "name": "12c   누름단추 · 왼쪽 위부터",
+                  "id": "Moon_12c",
+                  "visible": true,
+                  "layers": [
+                    {
+                      "id": "Moon_53-key1",
+                      "name": "버튼 1",
+                      "path": "Moon/53-key1.png",
+                      "x": 1252,
+                      "y": 344,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1263,
+                        354
+                      ]
+                    },
+                    {
+                      "id": "Moon_54-key2",
+                      "name": "버튼 2",
+                      "path": "Moon/54-key2.png",
+                      "x": 1283,
+                      "y": 344,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1294,
+                        354
+                      ]
+                    },
+                    {
+                      "id": "Moon_55-key3",
+                      "name": "버튼 3",
+                      "path": "Moon/55-key3.png",
+                      "x": 1314,
+                      "y": 344,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1325,
+                        354
+                      ]
+                    },
+                    {
+                      "id": "Moon_56-key4",
+                      "name": "버튼 4",
+                      "path": "Moon/56-key4.png",
+                      "x": 1252,
+                      "y": 373,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1263,
+                        383
+                      ]
+                    },
+                    {
+                      "id": "Moon_57-key5",
+                      "name": "버튼 5",
+                      "path": "Moon/57-key5.png",
+                      "x": 1283,
+                      "y": 373,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1294,
+                        383
+                      ]
+                    },
+                    {
+                      "id": "Moon_58-key6",
+                      "name": "버튼 6",
+                      "path": "Moon/58-key6.png",
+                      "x": 1314,
+                      "y": 373,
+                      "width": 25,
+                      "height": 26,
+                      "visible": true,
+                      "anchor": [
+                        1325,
+                        383
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "13   벽걸이와 코트",
+          "id": "Moon_13",
+          "visible": true,
+          "layers": [
+            {
+              "id": "Moon_59-hook-sh",
+              "name": "벽걸이 그림자",
+              "path": "Moon/59-hook-sh.png",
+              "x": 1575,
+              "y": 147,
+              "width": 60,
+              "height": 66,
+              "visible": true
+            },
+            {
+              "id": "Moon_60-hook",
+              "name": "황동 벽걸이",
+              "path": "Moon/60-hook.png",
+              "x": 1562,
+              "y": 141,
+              "width": 68,
+              "height": 58,
+              "visible": true
+            },
+            {
+              "name": "13a   여행 코트와 그림자",
+              "id": "Moon_13a",
+              "visible": true,
+              "layers": [
+                {
+                  "id": "Moon_61-coat-sh",
+                  "name": "코트 그림자",
+                  "path": "Moon/61-coat-sh.png",
+                  "x": 1487,
+                  "y": 185,
+                  "width": 177,
+                  "height": 622,
+                  "visible": true
+                },
+                {
+                  "id": "Moon_62-coat",
+                  "name": "남색 여행 코트",
+                  "path": "Moon/62-coat.png",
+                  "x": 1491,
+                  "y": 177,
+                  "width": 173,
+                  "height": 584,
+                  "visible": true,
+                  "anchor": [
+                    1595,
+                    179
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
