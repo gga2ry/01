@@ -22,6 +22,7 @@ var highlighted:Target
 func _input(event):
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		mouse = false
+		tip_position = event.position
 	elif event is InputEventMouse and event.device!=InputEvent.DEVICE_ID_EMULATION:
 		mouse = true
 		tip_position = event.position
@@ -50,7 +51,7 @@ func _process(_delta):
 		return
 	var held:String=game.cursor_item()
 	var c=get_viewport().gui_get_hovered_control()
-	# Do not consult puzzle answers. Every reachable object gets the same rim.
+	# Do not consult puzzle answers. Every reachable object gets the same cue.
 	var interactive=c is Target and c.item_target and c.kind!="default" and not c.disabled
 	_highlight(c if held and interactive else null)
 	if held:

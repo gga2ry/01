@@ -103,6 +103,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         tap(832,700,1150)
         select_first()
         tap(1465,306,1500)
+        shot("cinema-02a-kettle")
+        for x in (458,458,617,617,458):
+            tap(x,523,2050)
         tap(1016,442,1150)
         select_first()
         tap(921,560,1900)
@@ -126,12 +129,40 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         shot("cinema-05-night")
         tap(819,137)
         shot("cinema-06-strip")
-        for a,b in ((0,3),(1,4),(2,3)):
-            tap(272+280*a,470)
-            tap(272+280*b,470,3400 if a==2 else 950)
+        # Restore three inks through different activities in the square.
+        tap(531,824)
+        tap(768,164)
+        shot("cinema-06a-beacon")
+        for bit in (0,1,1,0,1):
+            tap(524+617*bit,825,1200 if bit else 500)
+        tap(1030,870)
+        tap(829,828)
+        tap(726,504)
+        shot("cinema-06b-carafes")
+        for i in (0,1,1,2,2,0,1,2,0,1,1,2,2,0):
+            tap(416+411*i,568,1300 if i==0 else 950)
+        tap(1030,870,950)
+        tap(1107,820)
+        for x,y in ((419,685),(665,685),(944,383),(549,575),(665,685),(1231,378),
+                    (549,575),(419,685),(1063,611)):
+            tap(x,y,1100 if x>800 else 500)
+        shot("cinema-06c-painter")
+        tap(1030,870)
+        shot("cinema-06d-footlights")
+        for x in (338,844,1089):
+            tap(x,804,3400 if x==1089 else 650)
         shot("cinema-07-screening")
 
-        # The town stays live after the final splice.
+        # Draw the wings of the cat's dream fish over the fountain.
+        tap(455,830)
+        shot("cinema-07a-stars")
+        for x,y in ((660,466),(674,339),(785,212),(819,331),(660,466),(746,539),
+                    (878,520),(1042,432),(1176,329),(1246,186),(1000,248),
+                    (819,331),(969,364),(1176,329)):
+            tap(x,y,480)
+        page.wait_for_timeout(1150)
+        shot("cinema-07b-flight")
+        tap(1588,74)
         tap(1158,591)
         tap(786,610,1150)
         select_first()

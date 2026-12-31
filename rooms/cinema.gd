@@ -4,6 +4,11 @@ extends "res://rooms/puzzle.gd"
 const MapView = preload("res://rooms/rooftop_view.gd")
 const Tin = preload("res://rooms/cinema_tin.gd")
 const Film = preload("res://rooms/cinema_film.gd")
+const Beacon = preload("res://rooms/cinema_beacon.gd")
+const Coffee = preload("res://rooms/cinema_coffee.gd")
+const Painter = preload("res://rooms/cinema_painter.gd")
+const Dream = preload("res://rooms/cinema_dream.gd")
+const Pop = preload("res://rooms/cinema_pop.gd")
 const Evening = preload("res://rooms/roof_light.gd")
 const SUN = preload("res://rooms/summer_water.gdshader")
 const INK = preload("res://rooms/stamp_ink.gdshader")
@@ -21,9 +26,15 @@ const AXLE = Vector2(1162,446)
 var view
 var tin
 var film
+var beacon
+var coffee
+var painter
+var dream
+var pop
 var turning:Control
 var light:ShaderMaterial
 var projected:Control
+var window_plate:TextureRect
 var bucket:Control
 var starting=false
 var latest_stamp=""
@@ -33,8 +44,28 @@ func _init(game):
 	view=MapView.new(g)
 	tin=Tin.new(g)
 	film=Film.new(g)
+	beacon=Beacon.new(g)
+	coffee=Coffee.new(g)
+	painter=Painter.new(g)
+	dream=Dream.new(g)
+	pop=Pop.new(g)
+	# Previously screened saves keep the finale, including access to the key.
+	if not v("color_print"):
+		if g.phase=="done":
+			for id in Film.SOURCES: g.state[id]=true
+			g.state.footlights=Film.ALL
+			g.state.dream=true
+		if v("paid"): g.state.popped=true
+		g.state.erase("sequence")
+		g.state.color_print=true
+
+func restore_color(id:String):
+	g.state[id]=true
+	g.fx("stamp")
+	g.refresh()
 
 func show_bag() -> bool:
+	if g.detail=="cart" and v("paid") and not v("popped"): return false
 	return g.detail in ["","machine","window","cart"]
 
 func notice(message:String,icon:String,hold:float) -> Panel:
@@ -59,7 +90,7 @@ func town(scene:TextureRect):
 		projected=film.project()
 		if starting: projected.modulate.a=0.
 		light=Evening.install(g,0. if starting else 1.)
-	# World targets are above the night filter. This also keeps hover outlines
+	# World targets are above the night filter. This also keeps hover cues
 	# equally legible on a pale facade and in the shadows of the arcade.
 	g.canvas=g.box(g.world,Rect2(Vector2.ZERO,PAPER))
 	g.canvas.scale=g.FULL.size/PAPER
@@ -78,7 +109,7 @@ func _terrace():
 			1325,375,1330,321,1309,303],"inspect")
 	g.shape("cart",[1395,236,1412,211,1452,198,1507,205,1549,224,1549,252,1535,256,
 		1549,322,1545,380,1487,403,1444,398,1404,382,1393,321,1410,310,1411,252,1395,250],"inspect")
-	# The backs of the five seats are a second, reachable view of the clue.
+	# From the seats players can zoom in on the actors on the screen.
 	g.shape("seats",[690,325,714,298,714,260,761,253,789,312,809,312,820,270,
 		879,263,901,277,907,320,925,284,1028,277,1038,311,1070,269,1104,284,
 		1127,321,1144,289,1204,280,1234,330,1214,416,686,423],"inspect")
@@ -104,6 +135,9 @@ func _square():
 		1164,808,1093,803],"inspect")
 	g.shape("cat",[1109,604,1119,578,1141,580,1162,572,1199,578,1209,609,1193,645,1167,640,
 		1177,609,1121,614],"inspect")
+	if g.phase=="done":
+		g.shape("fountain",[341,872,354,849,416,837,425,801,479,753,525,770,
+			559,845,582,866,580,940,344,940],"inspect")
 	if _key_waiting():
 		var glint=g.item("star_key",Rect2(1142,597,32,32))
 		glint.rotation=-PI/4.
@@ -114,7 +148,7 @@ func _square():
 		g.spot("cat",Rect2(1133,606,47,29),"inspect")
 
 func _key_waiting():
-	return g.phase=="done" and not v("encore") and not g.has_item("star_key")
+	return g.phase=="done" and v("dream") and not v("encore") and not g.has_item("star_key")
 
 func _plate(id:String,rect:=WITH_BAG):
 	var panel=g.box(g.canvas,Rect2(rect.position,PAPER))
@@ -129,6 +163,9 @@ func detail(id:String):
 		"album": _album()
 		"tin": tin.detail()
 		"cart":
+			if v("paid") and not v("popped"):
+				pop.detail()
+				return
 			_plate("popcorn_cart")
 			if not v("paid"):
 				g.shape("slot",[270,385,609,303,664,464,517,507,518,624,625,628,
@@ -141,7 +178,7 @@ func detail(id:String):
 				shadow.position.x+=22
 				bucket=g.pickup("popcorn","popcorn",BUCKET)
 		"window":
-			_plate("bulb_happy" if v("trade") else "bulb_wait")
+			window_plate=_plate("bulb_happy" if v("trade") else "bulb_wait")
 			if not v("trade"):
 				g.shape("neighbour",[557,465,589,316,711,249,857,285,918,402,
 					980,752,955,799,627,794,647,593])
@@ -152,13 +189,16 @@ func detail(id:String):
 		"machine": _machine()
 		"film": film.detail()
 		"encore": _plate("encore",Rect2(112,63,1440,810))
-		"spyglass","coffee":
-			g._photo(g.canvas,id,Rect2(240,137,1184,662))
-		"painter","cat":
-			var origin=Vector2(839 if id=="cat" else 3,3)
-			var snap=g.crop("neighbours",Rect2(origin,Vector2(830,464)),Rect2(240,137,1184,662))
+		"spyglass": beacon.detail()
+		"coffee": coffee.detail()
+		"painter": painter.detail()
+		"fountain": dream.detail()
+		"cat":
+			var snap=g.crop("neighbours",Rect2(839,3,830,464),Rect2(240,137,1184,662))
 			snap.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			if id=="cat" and _key_waiting():
+			if g.phase=="done" and not v("dream"):
+				g.spot("wish",Rect2(644,145,297,174),"inspect")
+			if _key_waiting():
 				# Rest on the sill at the cat's paws. Rotate the alpha mask
 				# and drawing together around the shaft, as in the wide shot.
 				g.canvas=g.box(g.canvas,Rect2(SILL-KEY.get_center(),KEY.size))
@@ -167,6 +207,8 @@ func detail(id:String):
 				var shade=g.item("star_key",Rect2(-3,5,128,128))
 				shade.self_modulate=Color("#60391d77")
 				g.pickup("star_key","star_key",KEY)
+	if id in Film.SOURCES and v(id) and g.phase!="done":
+		film.receipt(id)
 
 func _album():
 	var paper=_plate("festival",LARGE)
@@ -228,6 +270,14 @@ func act(id:String):
 		g.open(id)
 		return
 	match id:
+		"fountain":
+			if g.sel: return g.no()
+			g.fx("cup")
+			g.open("fountain")
+		"wish":
+			g.fx("purr")
+			g.open("")
+			view.focus(Vector2(455,836))
 		"coupon","star_key","crank","popcorn":
 			var at={"coupon":Vector2(836,764),"star_key":KEY.get_center(),"crank":Vector2(821,464),"popcorn":BUCKET.get_center()}
 			await g.give(id,at[id])
@@ -288,6 +338,11 @@ func act(id:String):
 func _pay():
 	await g.use_item(Vector2(460,678))
 	g.state.paid=true
+	g.fx("click")
+	g.refresh()
+
+func cooked():
+	g.state.popped=true
 	g.fx("popcorn")
 	g.refresh()
 	g.appear(bucket,35,.35)
@@ -295,6 +350,8 @@ func _pay():
 func _trade():
 	await g.use_item(Vector2(789,692))
 	g.state.trade=true
+	# Empty the drawn box before the loose bulb begins its trip to the bag.
+	window_plate.texture=g.texture("bulb_happy")
 	g.fx("popcorn")
 	await g.give("bulb",Vector2(460,657))
 

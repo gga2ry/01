@@ -213,6 +213,9 @@ func pickup(id:String,item_id:String,dest:Rect2) -> TextureRect:
 		hit.mask=Items.mask_for(room,item_id,art.texture)
 	return art
 
+func cinema_effects() -> bool:
+	return room=="G"
+
 func cursor_item() -> String:
 	return sel if room and exploring() and not busy and not overlay and detail!="zoom" else ""
 

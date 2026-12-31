@@ -10,6 +10,7 @@ const PORTRAITS := {
 	"balcony_can":Vector2(319,301),
 	"window_boy":Vector2(842,493),
 	"moka":Vector2(554,579),
+	"toast":Vector2(764,721),
 	"cups":Vector2(240,663)
 }
 var g

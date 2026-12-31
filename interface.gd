@@ -1,5 +1,6 @@
 extends Control
 ## A small, common set of controls for the room and its close-ups.
+const CINEMA_GLOW = preload("res://rooms/cinema_glow.gd")
 const W := 1664.0
 const H := 936.0
 const FULL := Rect2(0,0,W,H)
@@ -96,6 +97,7 @@ class Target extends Button:
 	var outline: PackedVector2Array
 	var mask: BitMap
 	var item_target := true
+	var cinema := false
 	var border: Node2D
 
 	func _has_point(point:Vector2) -> bool:
@@ -115,6 +117,13 @@ class Target extends Button:
 		return [PackedVector2Array([Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y)])]
 
 	func highlight(on:bool):
+		if on and cinema:
+			if not border:
+				border=CINEMA_GLOW.new(self)
+				add_child(border)
+			border.visible=true
+			border.reveal()
+			return
 		# Trace only once, on first hover. Local geometry follows the actual
 		# button through camera moves, clipped tools and puppet joint rotations.
 		if on and not border:
@@ -134,6 +143,9 @@ class Target extends Button:
 					border.add_child(stroke)
 		if border: border.visible=on
 
+func cinema_effects() -> bool:
+	return false
+
 func cursor_item() -> String:
 	return ""
 
@@ -149,6 +161,9 @@ func hotspot(parent,r:Rect2,action:Callable,tag:="",kind:="action",outline:=Pack
 		b.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	add_view(parent,b,r)
 	b.mouse_filter=Control.MOUSE_FILTER_STOP
+	if kind!="default" and cinema_effects():
+		b.cinema=true
+		b.pressed.connect(CINEMA_GLOW.contact.bind(get_node("Pointer"),b))
 	b.pressed.connect(action)
 	return b
 
