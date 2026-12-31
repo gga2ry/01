@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://main.gd" id="1"]
 
-[node name="Midnight" type="Control"]
+[node name="Room" type="Control"]
 offset_right = 1664.0
 offset_bottom = 936.0
 script = ExtResource("1")

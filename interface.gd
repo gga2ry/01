@@ -4,13 +4,9 @@ const W := 1664.0
 const H := 936.0
 const FULL := Rect2(0,0,W,H)
 const CREAM := Color("#fff0cb")
-const GOLD := Color("#efc47d")
 const INK := Color("#14213c")
 const NAVY := Color("#0b142c")
-const FOIL := Color("#ffe0a0")
-const MIST := Color("#d2d6e6")
 const WHITE := Color.WHITE
-const BLACK := Color.BLACK
 const INVISIBLE := Color.TRANSPARENT
 const SERIF = preload("res://fonts/SerifCJK-Bold.otf")
 const SANS = preload("res://fonts/SansCJK-Regular.otf")
@@ -18,7 +14,6 @@ const PROPS = preload("res://art/props.png")
 const PASS = preload("res://art/ticket.png")
 const ALBUM = preload("res://art/lake.png")
 const VAL = preload("res://art/validator.png")
-const STAMPS = ["moon","star","mountain","pine","house","lake"]
 
 func add_view(parent: Node, c: Control, r: Rect2):
 	parent.add_child(c)
@@ -104,23 +99,10 @@ func _accent(b:Button,c:Control):
 	b.button_down.connect(func(): c.scale=Vector2.ONE*.95)
 	b.button_up.connect(func(): c.scale=Vector2.ONE)
 
-func bar(parent,msg:String,r:Rect2,fn:Callable,solid:=false,ico:="",px:=29):
-	var b=hotspot(parent,r,fn,msg)
-	var a=slab(b,Rect2(Vector2.ZERO,r.size),FOIL if solid else Color("#101d35f5"),
-			Color("#ffecc2") if solid else Color("#b59664"),r.size.y*.5,5)
-	var col=INK if solid else CREAM
-	var off=48 if ico else 0
-	var text_width = (SERIF if solid else SANS).get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
-	if ico:
-		glyph(a,ico,Rect2((r.size.x-text_width-off)*.5,(r.size.y-35)*.5,35,35),col)
-	txt(a,msg,Rect2(off,0,r.size.x-off,r.size.y),px,col,solid)
-	_accent(b,a)
-	return b
-
 func coin(parent,id:String,x:float,y:float,cb:Callable,d:=76.0,lit:=false) -> Button:
 	var b=hotspot(parent,Rect2(x-d/2,y-d/2,d,d),cb,id)
-	var a=slab(b,Rect2(1,1,d-2,d-2),FOIL if lit else Color("#0a122ae8"),Color("#deba7e"),d*.5,4)
-	glyph(a,id,Rect2(d*.24,d*.24,d*.5,d*.5),INK if lit else CREAM)
+	var a=slab(b,Rect2(1,1,d-2,d-2),Color("#ebe2d1") if lit else Color("#14151eef"),INVISIBLE,d*.29,3)
+	glyph(a,id,Rect2(d*.22,d*.22,d*.56,d*.56),INK if lit else CREAM)
 	_accent(b,a)
 	return b
 
@@ -149,19 +131,40 @@ func ticket(parent,r:Rect2,complete:bool,route:Array,lit:=false,punch:=false) ->
 		stock.self_modulate=Color("#c6ddff")
 	var ink=Color("#263453")
 	var red=Color("#913924")
-	txt(c,"심 야 철 도     /     편 도 승 차 권",Rect2(215,67,489,47),24,red,true)
-	txt(c,"별호수행",Rect2(224,110,470,79),51,ink,true)
+	txt(c,"승  차  권",Rect2(230,66,468,78),47,ink,true)
+	txt(c,"07     /     침대 객실",Rect2(230,141,468,45),24,red,true)
 	if not punch:
-		if route.is_empty():
-			glyph(c,"moon",Rect2(99,139,100,100),ink)
-		else:
-			glyph(c,"logo",Rect2(82,159,143,47),red)
-	if route.is_empty():
-		txt(c,"제  7  호차      ·      침대 객실",Rect2(230,208,460,52),27,ink,true)
-	else:
+		glyph(c,"moon",Rect2(97,137,104,104),ink)
+	if not route.is_empty():
 		for k in 4:
 			glyph(c,route[k],Rect2(250+121*k,199,64,64),ink)
 			if k<3:
 				glyph(c,"arrow",Rect2(326+121*k,219,28,28),red)
-	txt(c,"N °   0 7    —    M I D N I G H T     E X P R E S S",Rect2(186,269,551,40),17,red)
+	txt(c,"No.  0 0 7 2 1     ·     편 도",Rect2(208,269,510,40),19,red)
 	return c
+
+func stub(parent,r:Rect2):
+	var stock=AtlasTexture.new()
+	stock.atlas=PASS
+	stock.region=Rect2(1610,0,431,770)
+	return picture(parent,stock,r)
+
+func thumb(parent,id:String,r:Rect2):
+	var a=box(parent,r)
+	var fit=Vector2(144,112)
+	a.scale=Vector2.ONE*minf(r.size.x/fit.x,r.size.y/fit.y)
+	a.position+=(r.size-fit*a.scale)/2
+	match id:
+		"key": prop(a,"key",Rect2(2,34,140,45))
+		"note": prop(a,"note",Rect2(21,8,102,97))
+		"photo": picture(a,ALBUM,Rect2(6,12,132,88))
+		"paper":
+			var cut=box(a,Rect2(4,24,136,65))
+			cut.clip_contents=true
+			picture(cut,PASS,Rect2(0,0,172,65))
+			glyph(cut,"moon",Rect2(16,23,20,20),INK)
+		"stub": stub(a,Rect2(43,4,58,104))
+		"ticket":
+			picture(a,PASS,Rect2(0,29,144,54))
+			glyph(a,"moon",Rect2(13,47,17,17),INK)
+	return a

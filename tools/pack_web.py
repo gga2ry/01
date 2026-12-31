@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Create a file:// playable single-file build of Midnight07 (Godot 4.7).
+"""Create a file:// playable single-file build of Stage 01 (Godot 4.7).
 
-python3 tools/pack_web.py path/to/web path/to/Midnight07.html
+python3 tools/pack_web.py path/to/web path/to/Stage01.html
 Requires the stock single-thread Web preset exporting index.html.
-Uses only Python's standard library. Adapted from tools/web/pack.py.
+Uses only Python's standard library. Adapted from postcards/tools/web/pack.py.
 """
 import argparse
 import base64

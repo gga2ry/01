@@ -5,72 +5,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0c1025">
-<title>심야열차 · 마지막 승차권</title>
+<title>Stage 01</title>
 <link id="-gd-engine-icon" rel="icon" href="__ICON__">
 <style>
 * {box-sizing:border-box}
 html,body {
-  width:100%; height:100%; margin:0; padding:0; background:#0c1025;
+  margin:0; padding:0; width:100%; height:100%; background:#0c1025;
   overflow:hidden; touch-action:none; overscroll-behavior:none;
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
 }
 canvas {display:block; width:100%; height:100%; outline:none}
 #cover {
   position:fixed; inset:0; display:grid; place-items:center;
-  background:radial-gradient(ellipse at 50% 46%,#1e2341,#0c1025 72%);
-  color:#f4ce87; text-align:center; padding:16px;
+  background:#0c1025; color:#f7eedd; padding:16px;
   font:16px system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  transition:opacity .28s ease-out;
+  transition:opacity .24s ease-out;
 }
 #cover.done {pointer-events:none; opacity:0}
-#plaque {
-  display:flex; gap:.9em; align-items:center; justify-content:center;
-  font:clamp(15px,3.1vmin,21px) Georgia,serif; letter-spacing:.1em;
+#meter {width:clamp(112px,25vmin,180px)}
+#dots {display:flex; justify-content:center; gap:9px; margin-bottom:20px}
+#dots i {
+  width:5px; height:5px; border-radius:50%; background:currentColor;
+  animation:breathe 1.3s ease-in-out infinite;
 }
-#plaque::before,#plaque::after {
-  content:""; height:1px; width:clamp(52px,15vmin,104px); background:#d1aa6c9c;
+#dots i:nth-child(2) {animation-delay:.13s}
+#dots i:nth-child(3) {animation-delay:.26s}
+@keyframes breathe {
+  0%,60%,100% {opacity:.48; transform:translateY(0)}
+  30% {opacity:1; transform:translateY(-5px)}
 }
-#plaque span {border:1px solid #d1aa6c; border-radius:50%; padding:.25em .68em .3em .78em}
-h1,p {margin:0; font-weight:normal; word-break:keep-all}
-h1 {
-  margin-top:clamp(12px,3.2vmin,26px); color:#ffedc4;
-  font:500 clamp(36px,8vmin,66px)/1.25 "Noto Serif CJK KR","Batang","AppleMyungjo",serif;
-  letter-spacing:.11em; text-indent:.11em;
+#track {height:2px; background:#f7eedd26}
+#bar {
+  height:100%; background:currentColor; transform-origin:left;
+  transform:scaleX(0); transition:transform .12s linear;
 }
-#subtitle {font-size:clamp(14px,2.4vmin,18px); letter-spacing:.24em; text-indent:.24em; margin-top:.65em}
-#meter {margin:clamp(24px,7vmin,60px) auto 0; width:min(64vw,246px)}
-#track {height:2px; background:#eecf902e}
-#bar {height:100%; width:0%; background:#ffdb8d; box-shadow:0 0 9px #f2b76070; transition:width .12s linear}
-#value {font-variant-numeric:tabular-nums; font-size:13px; letter-spacing:.08em; margin-top:12px}
-#notice {margin:22px auto 0; max-width:25em; line-height:1.65; color:#ffedc4}
-@media(prefers-reduced-motion:reduce) {#cover,#bar {transition:none}}
+#notice {margin:0; max-width:25em; line-height:1.65; text-align:center; word-break:keep-all}
+#rotate {display:none}
+/* The 16:9 viewport leaves at least 21.8% of each portrait edge empty. */
+@media (orientation:portrait) and (pointer:coarse) and (min-height:360px) {
+  #rotate {
+    display:block; position:fixed; width:36px; height:36px; pointer-events:none;
+    left:calc(50% - 18px); bottom:calc(10% - 18px); color:#f7eedd8c;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  #cover,#bar {transition:none}
+  #dots i {animation:none}
+}
 </style>
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="심야열차 · 마지막 승차권"></canvas>
+<canvas id="canvas" tabindex="0" aria-label="Stage 01"></canvas>
+<svg id="rotate" viewBox="0 0 40 40" fill="none" stroke="currentColor"
+     stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+     aria-hidden="true">
+  <g transform="rotate(-45 20 20)">
+    <rect x="13" y="8" width="14" height="24" rx="3"/>
+    <path d="M19 29h2"/>
+  </g>
+  <path d="M22 3q13 1 15 15l-5-4m5 4 2-6M18 37Q5 36 3 22l5 4m-5-4-2 6"/>
+</svg>
 <div id="cover">
-  <section>
-    <div id="plaque" aria-label="07호 객실"><span>07</span></div>
-    <h1>심야열차</h1>
-    <p id="subtitle">마지막 승차권</p>
-    <div id="meter" role="progressbar" aria-label="객실 준비" aria-valuenow="0">
-      <div id="track"><div id="bar"></div></div>
-      <p id="value">0%</p>
-    </div>
-    <p id="notice" role="alert" hidden></p>
-    <noscript><style>#meter{display:none}</style>브라우저의 자바스크립트를 켜 주세요.</noscript>
-  </section>
+  <div id="meter" role="progressbar" aria-label="불러오는 중" aria-valuenow="0">
+    <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div id="track"><div id="bar"></div></div>
+  </div>
+  <p id="notice" role="alert" hidden></p>
+  <noscript><style>#meter{display:none}</style>브라우저의 자바스크립트를 켜 주세요.</noscript>
 </div>
 <!-- EMBEDDED FILES -->
 <script>
 const cover = document.getElementById("cover");
 const meter = document.getElementById("meter");
-const value = document.getElementById("value");
 const bar = document.getElementById("bar");
 const notice = document.getElementById("notice");
 
 function progress(percent) {
-  value.textContent = bar.style.width = percent + "%";
+  bar.style.transform = "scaleX(" + percent / 100 + ")";
   meter.setAttribute("aria-valuenow", percent);
 }
 
@@ -80,7 +91,7 @@ function fail(error) {
   notice.hidden = false;
   notice.textContent = window.isSecureContext === false
     ? "파일을 저장한 뒤 브라우저에서 직접 열거나 HTTPS로 접속해 주세요."
-    : "객실을 열 수 없어요. WebGL 2를 지원하는 최신 브라우저에서 파일을 열어 주세요.";
+    : "실행할 수 없어요. WebGL 2를 지원하는 최신 브라우저에서 파일을 열어 주세요.";
 }
 
 // Stream from inline compressed data so the engine can track bytes while

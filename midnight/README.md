@@ -1,3 +1,3 @@
-# 심야열차 · 마지막 승차권
+# 1단계 실행 위치
 
-심야열차가 [저장소의 기본 게임](../README.md)이 되었습니다. 저장소 최상위의 [project.godot](../project.godot)을 Godot 4에서 열고 F5를 누르면 07호 객실이 실행됩니다.
+침대 열차 객실은 [저장소 최상위](../README.md)에서 실행합니다. Godot 4.7.2로 [project.godot](../project.godot)을 열고 F5를 누르면 됩니다.

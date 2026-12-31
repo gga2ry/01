@@ -18,6 +18,13 @@ func _init():
 		art[bank.id] = {"root": stage}
 		_load_stack(bank.layers, stage, art[bank.id])
 
+		var lock = Sprite2D.new()
+		lock.texture = preload("res://icons/keyhole.svg")
+		lock.position = Vector2(106,39)
+		lock.scale = Vector2.ONE * 0.18
+		lock.self_modulate = Color("#291626")
+		art[bank.id].drawer.add_child(lock)
+
 func _clip(stage: Node, r: Rect2) -> Node2D:
 	var gate = Control.new()
 	gate.mouse_filter = MOUSE_FILTER_IGNORE
@@ -56,9 +63,15 @@ func _load_stack(stack: Array, parent: Node, store: Dictionary, origin := Vector
 		store[code] = s
 
 func apply(data: Dictionary):
+	for anim in moves.values():
+		if anim.is_valid(): anim.kill()
+	moves.clear()
 	p = data
 	for key in art:
 		var st = art[key]
+		st.root.modulate = Color.WHITE
+		for i in 6:
+			st[str(53+i)].self_modulate=Color.WHITE
 		st.root.visible = (key=="Moon") == p.dark
 		for code in ["36","37"]:
 			st[code].visible = not p.paper

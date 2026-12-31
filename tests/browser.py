@@ -16,7 +16,7 @@ opt.output.mkdir(parents=True, exist_ok=True)
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path != "/Midnight07.html":
+        if self.path != "/Stage01.html":
             return self.send_error(404)
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -28,7 +28,7 @@ class Page(BaseHTTPRequestHandler):
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/Midnight07.html"
+    url = f"http://127.0.0.1:{server.server_port}/Stage01.html"
     browser = pw.chromium.launch(executable_path=opt.chromium,
         args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     w, h = (1066, 600) if opt.desktop else (896, 414)
@@ -60,42 +60,23 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         page.wait_for_timeout(ms)
 
     load()
-    shot("01-title")
-    tap(374, 658)
-    shot("02-intro")
-    tap(834, 840)
-    tap(909, 574, 1200)
-    shot("03-paper")
-    tap(822, 800)
-    tap(1557, 466, 1300)
-    tap(826, 791)
-    tap(958, 651, 1850)
-    tap(979, 661, 1200)
-    shot("04-letter")
-    tap(830, 848)
-    tap(990, 438, 900)
-    tap(72, 402, 1000)
-    tap(263, 292, 1000)
-    shot("05-align")
-    tap(524, 283, 2200)
-    shot("06-route")
-    tap(822, 804, 1200)
-    tap(1299, 296)
-    tap(1195, 446, 1500)
-    shot("07-reader")
-    # Verify the web storage survived reloading the document.
-    page.wait_for_timeout(2000)
+    shot("01-room")
+    tap(75, 71)
+    shot("02-menu")
+    tap(1588, 74)
+    tap(900, 570, 1100)
+    tap(86, 845)
+    tap(255, 837)
+    shot("03-bag")
+    tap(255, 715)
+    shot("04-fragment")
+    tap(1588, 74)
+    tap(86, 845)
+    shot("05-collapsed")
+    # Capture the inventory after reloading the same document.
     load()
-    tap(373, 663, 900)
-    shot("08-resume")
-    tap(1269, 286)
-    for x,y in [(1061,720), (1331,723), (1199,575), (1197,722)]:
-        tap(x,y,450)
-    page.wait_for_timeout(1500)
-    tap(1445, 433, 1800)
-    shot("09-passage")
-    tap(1304, 473, 2950)
-    shot("10-finish")
+    tap(86, 845)
+    shot("06-resume")
     assert requests == [url, url], requests
     assert not errors, errors
     ctx.close()
