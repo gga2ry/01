@@ -19,6 +19,7 @@
 
 광장과 옥상을 오가며 동네 사람들의 하루를 구경합니다. 영사기를 돌리면 이웃들의 이야기가 스크린에 비칩니다. 갈매기와 카페 손님, 치즈 화가를 만나는 순서는 자유롭습니다. 낮에 되찾은 색은 밤에 영화를 틀 때부터 보입니다.
 
+- 마우스를 잠시 올려 두면 말풍선 속 그림으로 필요한 물건이나 목표를 볼 수 있습니다. 진행에 따라 그림이 바뀌고, 해결한 부탁의 말풍선은 사라집니다. 물건을 손에 든 채로도 확인할 수 있습니다.
 - 휠을 돌리면 커서 위치를 중심으로 최대 2.5배까지 확대합니다. 그림을 드래그하거나 방향키로 이동하세요. 터치에서는 오른쪽 아래 확대·축소 버튼을 사용하고 한 손가락으로 움직입니다.
 - `+`, `−` 키로도 크기를 바꿀 수 있습니다. 모서리 네 개가 있는 버튼이나 `0` 키를 누르면 전체 풍경이 보입니다.
 - 회전판은 눌러 돌리거나 휠로 양방향 조작할 수 있습니다. 팝콘 수레의 온도는 버튼을 누를 때만 바뀝니다.
@@ -90,6 +91,7 @@ godot --headless --export-release Linux build/Stages.x86_64
 ~~~sh
 XDG_DATA_HOME="$PWD/build/stages-test" godot --headless --fixed-fps 60 --script res://tests/stages.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/cinema-test" godot --headless --fixed-fps 60 --script res://tests/cinema.gd -- --test-save
+XDG_DATA_HOME="$PWD/build/wishes-cinema-test" godot --headless --fixed-fps 30 --script res://tests/wishes.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/shorts-cinema-test" godot --headless --fixed-fps 20 --script res://tests/shorts.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/night-test" godot --headless --fixed-fps 60 --script res://tests/play.gd -- --test-save
 python3 tests/browser.py build/Stages.html build/cinema --desktop --cinema

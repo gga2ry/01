@@ -93,6 +93,8 @@ func txt(parent,msg:String,r:Rect2,px:int,hue:=CREAM,serif:=false,align:=HORIZON
 # Input and cursor feedback share the exact same contour, including when
 # the parent artwork moves, scales or disappears behind a modal.
 class Target extends Button:
+	# Unlike the node name, this stays the same for disjoint parts of one object.
+	var tag: String
 	var kind: String
 	var outline: PackedVector2Array
 	var mask: BitMap
@@ -152,6 +154,7 @@ func cursor_item() -> String:
 func hotspot(parent,r:Rect2,action:Callable,tag:="",kind:="action",outline:=PackedVector2Array()) -> Button:
 	var b=Target.new()
 	b.kind=kind
+	b.tag=tag
 	for p in outline:
 		b.outline.append(p-r.position)
 	b.name=tag if tag else "Action"

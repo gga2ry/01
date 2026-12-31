@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://rooms/journey.gd" id="1"]
 [ext_resource type="Script" path="res://pointer.gd" id="2"]
+[ext_resource type="Script" path="res://rooms/cinema_wishes.gd" id="3"]
 
 [node name="Stages" type="Control"]
 offset_right = 1664.0
@@ -11,3 +12,9 @@ script = ExtResource("1")
 [node name="Pointer" type="CanvasLayer" parent="."]
 layer = 99
 script = ExtResource("2")
+
+[node name="Wishes" type="Control" parent="Pointer"]
+visible = false
+z_index = -1
+mouse_filter = 2
+script = ExtResource("3")
