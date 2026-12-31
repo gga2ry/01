@@ -25,6 +25,8 @@ func _new_page():
 func _photo(parent, id: String, r: Rect2):
 	var photo = picture(parent, texture(id), r)
 	photo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if id=="G":
+		preload("res://rooms/rooftop_view.gd").add_portraits(self,photo)
 	return photo
 
 func gallery():

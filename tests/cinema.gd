@@ -50,11 +50,20 @@ func _map_controls():
 	f.require(g.world.position.is_equal_approx(before+Vector2(45,0)) and not g.detail,"G • drag across a clickable table")
 	await f.scene(665,675)
 	f.require(g.detail=="coffee","G • inspect the table after panning")
+	await f.shot("G-cafe")
 	await _close()
 	f.require(g.world.position.is_equal_approx(before+Vector2(45,0)),"G • close-up keeps viewpoint")
 	await f.tap(1428,878)
 	await create_timer(.24).timeout
 	f.require(g.world.position.is_zero_approx() and g.world.scale==Vector2.ONE,"G • fit whole town")
+	await f.scene(179,176)
+	f.require(g.detail=="spyglass","G • inspect the lighthouse through the spyglass")
+	await f.shot("G-gull")
+	await _close()
+	await f.scene(1131,741)
+	f.require(g.detail=="painter","G • inspect the painter")
+	await f.shot("G-painter")
+	await _close()
 
 func _neighbours():
 	await f.scene(112,681)
@@ -119,17 +128,27 @@ func _screening():
 		await f.tap(272+280*i,470)
 	f.require(g.phase=="done" and not g.detail and g.state.get("sequence")==[0,1,2,3,4]
 		and not g.state.get("encore",false),"G • completed screening keeps town interactive")
+	var notice=g.page.get_node_or_null("CinemaNotice")
+	f.require(notice!=null and notice.is_visible_in_tree() and notice.modulate.a>.9
+		and notice.get_node("Caption").text=="상영이 끝났습니다"
+		and g.pointer_at(Vector2(933,869))=="action","G • completion caption allows map input")
 	await f.shot("G-11-screening")
 	await f.scene(1158,591)
+	f.require(not g.page.has_node("CinemaNotice"),"G • the next close-up clears the caption")
 	await f.tap(786,610)
 	f.require(not g.detail and g.has_item("star_key"),"G • find the cat's key after screening")
 	await f.select("star_key")
 	await f.scene(1547,779)
 	f.require(g.detail=="encore" and g.state.get("encore",false) and not g.has_item("star_key"),
 		"G • mailbox unlocks a bonus postcard")
+	f.require(g.page.has_node("CinemaNotice"),"G • postcard arrival announced")
 	await f.shot("G-12-encore")
 	await _close()
 	await _revisit()
+	f.require(not g.page.has_node("CinemaNotice"),"G • completion notice does not replay on entry")
+	await f.scene(1547,779)
+	f.require(g.detail=="encore" and not g.page.has_node("CinemaNotice"),"G • postcard can be reread without a notice")
+	await _close()
 
 func _run():
 	var args=OS.get_cmdline_user_args()

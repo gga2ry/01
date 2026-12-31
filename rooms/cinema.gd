@@ -37,6 +37,19 @@ func _init(game):
 func show_bag() -> bool:
 	return g.detail in ["","machine","window","cart"]
 
+func notice(message:String,icon:String,hold:float) -> Panel:
+	var text_width=ceilf(g.SERIF.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,34).x)
+	var width=text_width+96.
+	var gold=Color("#ffd692")
+	var panel=g.slab(g.page,Rect2((g.W-width)*.5,846,width,68),Color("#14151ef5"),gold,22,3)
+	panel.name="CinemaNotice"
+	g.glyph(panel,icon,Rect2(21,16,36,36),gold)
+	g.txt(panel,message,Rect2(70,0,text_width+2.,68),34,g.CREAM,true).name="Caption"
+	var fade=panel.create_tween()
+	fade.tween_property(panel,"modulate:a",0.,.35).set_delay(hold)
+	fade.tween_callback(panel.queue_free)
+	return panel
+
 func town(scene:TextureRect):
 	var water=ShaderMaterial.new()
 	water.shader=SUN
@@ -139,10 +152,10 @@ func detail(id:String):
 		"machine": _machine()
 		"film": film.detail()
 		"encore": _plate("encore",Rect2(112,63,1440,810))
-		_:
-			var n=SCENES.find(id)
-			if n<0: return
-			var origin=Vector2(3+836*(n%2),3+471*floori(n/2.))
+		"spyglass","coffee":
+			g._photo(g.canvas,id,Rect2(240,137,1184,662))
+		"painter","cat":
+			var origin=Vector2(839 if id=="cat" else 3,3)
 			var snap=g.crop("neighbours",Rect2(origin,Vector2(830,464)),Rect2(240,137,1184,662))
 			snap.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			if id=="cat" and _key_waiting():
@@ -262,12 +275,14 @@ func act(id:String):
 			elif not v("lit"): await _impression("bulb")
 			else: await _run_projector()
 		"mail":
-			if g.sel=="star_key":
+			var unlocking=g.sel=="star_key" and not v("encore")
+			if unlocking:
 				await g.use_item(Vector2(1555,774))
 				g.state.encore=true
 			if v("encore"):
 				g.fx("paper")
 				g.open("encore")
+				if unlocking: notice("특별 엽서가 도착했습니다","star",3.)
 			else: g.no()
 
 func _pay():

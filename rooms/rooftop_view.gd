@@ -4,6 +4,14 @@ extends RefCounted
 const LIMIT := 2.5
 const STEP := .5
 const SLOP := 11.0
+# Origins on the original town plate. Keep the extra ink at twice the
+# print resolution so zooming reveals faces without enlarging the whole map.
+const PORTRAITS := {
+	"balcony_can":Vector2(319,301),
+	"window_boy":Vector2(842,493),
+	"moka":Vector2(554,579),
+	"cups":Vector2(240,663)
+}
 var g
 var _zoom := 1.0
 var _offset := Vector2.ZERO
@@ -14,6 +22,15 @@ var _pressed := false
 var _panning := false
 var _previous := Vector2.ZERO
 var _extra: Control
+
+static func add_portraits(game,photo:TextureRect):
+	var ratio=photo.size/photo.texture.get_size()
+	for id in PORTRAITS:
+		var art:Texture2D=game.texture(id)
+		var rect=Rect2(PORTRAITS[id]*ratio,art.get_size()*ratio*.5)
+		var layer=game.picture(photo,art,rect)
+		layer.name=id
+		layer.texture_filter=photo.texture_filter
 
 func _init(game):
 	g=game

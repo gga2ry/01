@@ -92,8 +92,12 @@ func _choose(i:int):
 		g.puzzle.view.reset()
 		g.win("film")
 		g.fx("applause",-6)
-		await g.get_tree().create_timer(1.35).timeout
+		var reveal=1.35
+		var caption=g.puzzle.notice("상영이 끝났습니다","check",reveal+3.)
+		await g.get_tree().create_timer(reveal).timeout
 		g.open("")
+		# Keep the same caption through the cut, then let the next action dismiss it.
+		caption.reparent(g.page,false)
 	else:
 		g.refresh()
 	g.busy=false

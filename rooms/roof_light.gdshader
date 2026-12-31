@@ -118,9 +118,11 @@ void fragment() {
 		window+=pane(p,vec2(915,564),vec2(48,55),-.117);
 		window+=pane(p,vec2(1152,557),vec2(44,46),.102);
 		window+=pane(p,vec2(1386,520),vec2(42,42),.117);
-		warm+=.85*pool(p,vec2(926,574),vec2(119,132));
-		bloom+=.44*pool(p,vec2(926,562),vec2(55,60));
-		white+=.29*pool(p,vec2(926,562),vec2(24,24));
+		warm+=.85*pool(p,vec2(923,574),vec2(119,132));
+		// Keep the glow around the glass. The eyes and smile are dark ink.
+		float glass=pool(p,vec2(923,558),vec2(55,60));
+		bloom+=.42*glass*(1.-pool(p,vec2(923,565),vec2(32,30)));
+		white+=.16*pool(p,vec2(923,542),vec2(18,10));
 		warm+=.42*pool(p,vec2(1150,586),vec2(102,115));
 		warm+=.49*pool(p,vec2(1384,535),vec2(118,97));
 
