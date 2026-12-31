@@ -2,6 +2,17 @@ extends "res://rooms/gallery.gd"
 ## The world and its hit areas share a camera. Detail panels and inventory
 ## always stay in viewport coordinates.
 const LIGHT = preload("res://rooms/exposure.gdshader")
+const EXIT_LIGHT = preload("res://rooms/exit_light.gdshader")
+# Handle endpoints and the door seam's x coordinates 200 px above and below
+# its centre, measured on each 1672 × 941 painting.
+const HARDWARE = {
+	"A":[Vector4(412,420,412,518),Vector2(462,462)],
+	"B":[Vector4(1412,505,1459,505),Vector2(1393,1394)],
+	"C":[Vector4(1588,509,1640,511),Vector2(1639,1643)],
+	"D":[Vector4(1511,411,1508,442),Vector2(1480,1482)],
+	"E":[Vector4(1454,442,1553,442),Vector2(1443,1443)],
+	"F":[Vector4(1582,464,1582,507),Vector2(1572,1574)]
+}
 const Items = preload("res://rooms/items.gd")
 const COAST = preload("res://rooms/coast.gd")
 const THEATRE = preload("res://rooms/theatre.gd")
@@ -12,6 +23,7 @@ const ROOMS={"A":COAST,"B":COAST,"C":THEATRE,"D":THEATRE,"E":SUMMER,"F":SUMMER}
 var room := ""
 var world: Control
 var exposure: ShaderMaterial
+var exit_light: ShaderMaterial
 var camera_move: Tween
 var lighting: Dictionary = {}
 var phase := ""
@@ -130,6 +142,7 @@ func start(id:String, reset:=false):
 	detail = ""
 	overlay = ""
 	lighting = {}
+	exit_light = null
 	puzzle = ROOMS[room].new(self)
 	fx("paper")
 	refresh()
@@ -221,13 +234,14 @@ func refresh():
 			_show_detail()
 		else:
 			coin(page,"menu",75,71,_menu,90)
-		if detail not in ["zoom","clock","cycle","change","pole","rinse","ropes","proof","wings","collection"]: _bag()
+		if detail not in ["zoom","clock","cycle","change","pole","rinse","ropes","proof","wings","collection","cabinet"]: _bag()
 	else:
 		_end_page()
 	if overlay: _overlay()
 	save()
 
 func _paint_world(frame:Control):
+	var restoring=lighting.is_empty()
 	if camera_move and camera_move.is_valid(): camera_move.kill()
 	world=box(frame,FULL)
 	canvas=world
@@ -238,6 +252,31 @@ func _paint_world(frame:Control):
 	var light=add_view(world,ColorRect.new(),FULL)
 	light.name="Illumination"
 	light.material=exposure
+	# Use the same gate as the exit cursor. No separate puzzle flags or
+	# save data, and no glint on the completed room's postcard.
+	for target in world.get_children():
+		if target is Target and target.kind=="travel":
+			_light_exit(restoring)
+			break
+
+func _light_exit(restoring:bool):
+	var handle:Vector4=HARDWARE[room][0]
+	if not exit_light:
+		exit_light=ShaderMaterial.new()
+		exit_light.shader=EXIT_LIGHT
+		exit_light.set_shader_parameter("handle",handle)
+		exit_light.set_shader_parameter("jamb",HARDWARE[room][1])
+		# Keep the animation across page rebuilds, including closing an
+		# inspection panel immediately after retrieving a key.
+		exit_light.set_shader_parameter("progress",1. if restoring else 0.)
+		if not restoring:
+			create_tween().tween_property(exit_light,"shader_parameter/progress",1.,1.06)
+	var middle=Vector2(handle.x+handle.z,handle.y+handle.w)*.5
+	var art_size=texture(room).get_size()
+	var rect=Rect2(middle-Vector2(176,202),Vector2(352,404)).intersection(Rect2(Vector2.ZERO,art_size))
+	var patch=crop(room,rect,Rect2(rect.position*FULL.size/art_size,rect.size*FULL.size/art_size))
+	patch.name="ExitLight"
+	patch.material=exit_light
 
 func look(center:Vector2, magnification:float, tint:Color, light:Vector2, glow:Color, radius:float):
 	var z=maxf(1.,magnification)

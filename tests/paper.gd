@@ -1,6 +1,52 @@
 extends "res://tests/route_base.gd"
 
+func _fox_request():
+	var sign=game.world.find_child("TicketRequest",true,false)
+	return sign!=null and sign.is_visible_in_tree() and sign.modulate.a>.99
+
+func _old_reels():
+	game.journal.set_value("C","progress",{"inventory":["spool"],"state":{"c_admit":true}})
+	game.start("C")
+	require(game.inventory==["gear"] and not _fox_request(),"C • old reel becomes a gear without repeating admission")
+	game.journal.set_value("C","progress",{"state":{"c_reel":true,"c_moon":true,"c_admit":true,"c_cued":true,"c_steps":2}})
+	game.start("C")
+	require(game.state.c_gear and game.state.c_steps==2 and game.pointer_at(at(852,615))=="action",
+		"C • installed reel preserves the active light sequence")
+	game.journal.set_value("D","progress",{"inventory":["spool"],"state":{"d_thread":true}})
+	game.start("D")
+	require(game.inventory==["scissors"] and game.pointer_at(at(1377,837))=="default",
+		"D • stored reel becomes scissors with no duplicate on the floor")
+	game.journal.set_value("D","progress",{"inventory":["balloon"],"state":{"d_thread":true,"d_freed":true}})
+	game.start("D")
+	require(game.inventory==["balloon"] and game.pointer_at(at(969,731))=="default",
+		"D • old balloon stays free and the tether is gone")
+	game.start("D",true)
+	game.start("C",true)
+	await settle()
+
+func _early_ticket():
+	await scene(157,641)
+	await scene(152,621)
+	await select("pass")
+	await scene(640,402)
+	require(game.sel=="pass" and not _fox_request() and not game.state.get("c_admit",false),
+		"C • the puppet is still pointing at the empty socket")
+	await select("paper_moon")
+	await scene(792,270)
+	require(_fox_request() and game.has_item("pass"),"C • picking up the ticket first still prompts the request")
+	await select("pass")
+	await scene(832,366)
+	require(game.state.get("c_admit",false) and not _fox_request() and not game.inventory,
+		"C • the ticket pictogram accepts the pass in the room")
+	await revisit()
+	require(not _fox_request() and game.pointer_at(at(640,402))=="default",
+		"C • admission survives re-entry without asking twice")
+	game.start("C",true)
+	await settle()
+
 func solo_c():
+	await _old_reels()
+	await _early_ticket()
 	require(game.pointer_at(at(157,641))=="take" and game.pointer_at(at(132,682))=="default",
 		"C • paper moon excludes the foreground cloud")
 	await scene(132,682)
@@ -14,23 +60,50 @@ func solo_c():
 	await scene(792,270)
 	require(game.state.get("c_moon",false) and not game.has_item("paper_moon"),"C • fill the moon socket")
 	require(game.pointer_at(at(792,270))=="default","C • filled moon is inactive")
+	require(_fox_request() and game.pointer_at(at(640,402))=="inspect",
+		"C • the puppet asks even while the pass is in the box")
+	require(game.pointer_at(at(750,336))=="default" and game.pointer_at(at(756,385))=="inspect",
+		"C • hit area follows the outstretched paw")
 	await shot("C-moon")
+	await revisit()
+	require(_fox_request(),"C • unfinished request restored")
+	await scene(832,366)
+	require(game.detail=="fox" and game.pointer_at(Vector2(1000,472))=="action",
+		"C • the same request is visible in the close-up before collecting the ticket")
+	await tap(1588,74)
 	await scene(152,621)
 	require(game.has_item("pass") and game.pointer_at(at(152,621))=="default","C • take the theatre ticket once")
 	await scene(640,402)
 	require(game.detail=="fox","C • the puppet accepts tickets")
+	await shot("C-request")
 	await select("pass")
 	await tap(695,560)
-	require(game.state.get("c_admit",false) and not game.detail,"C • admit the fox")
+	require(game.state.get("c_admit",false) and not game.detail and not _fox_request()
+		and game.pointer_at(at(832,366))=="default","C • admission retires the request")
+	await shot("C-admitted")
 	require(game.pointer_at(at(1285,142))=="inspect" and game.pointer_at(at(1287,290))=="default",
 		"C • pulley excludes space between ropes")
 	await scene(1497,194)
-	require(game.has_item("spool"),"C • theatre reel on the shelf")
+	require(game.detail=="cabinet" and not game.inventory,"C • the star lock keeps the gear inside")
+	await tap(605,659)
+	await tap(832,500)
+	await shot("C-star-lock")
+	await tap(1588,74)
+	await revisit()
+	await scene(1544,185)
+	require(game.state.c_stars==[2,0,1],"C • ticket lock remembers the two stops")
+	await tap(1060,659)
+	require(game.state.c_stars==[2,0,2] and game.pointer_at(Vector2(832,564))=="take",
+		"C • the ticket's low, high, low stars release the gear")
+	await shot("C-gear")
+	await tap(832,564)
+	require(game.has_item("gear") and not game.detail,"C • collect the released gear")
 	await scene(1285,142)
-	require(game.detail=="rig" and game.pointer_at(Vector2(793,620))=="action","C • pulley opens its crank")
-	await select("spool")
-	await tap(793,620)
-	require(game.state.get("c_reel",false) and game.detail=="ropes","C • fitted reel reveals disconnected ropes")
+	require(game.detail=="rig" and game.pointer_at(Vector2(1151,469))=="action","C • matching socket")
+	await shot("C-hub")
+	await select("gear")
+	await tap(1151,469)
+	require(game.state.get("c_gear",false) and game.detail=="ropes","C • fitted cog reveals disconnected ropes")
 	require(game.pointer_at(Vector2(741,229))=="action" and game.pointer_at(Vector2(843,401))=="default",
 		"C • only the circular insets turn")
 	await shot("C-ropes")
@@ -46,10 +119,20 @@ func solo_c():
 	await tap(953,229)
 	await tap(953,229)
 	await tap(863,517)
-	require(not game.detail and game.state.c_turns==[0,0,0],"C • all three ropes now meet their ends")
-	require(game.pointer_at(at(576,615))=="default" and game.pointer_at(at(1385,655))=="action",
-		"C • wind the crank before the footlights become active")
+	require(game.detail=="rig" and game.state.c_turns==[0,0,0],"C • all three ropes engage the scenery")
+	await shot("C-flats")
+	await tap(1151,469)
+	require(game.detail=="rig" and not game.state.get("c_cued",false),"C • the broken bridge cannot play")
+	await tap(453,480)
+	await tap(1588,74)
+	await revisit()
 	await scene(1385,655)
+	require(game.state.c_flats==[1,-1],"C • scenery holds after one lift")
+	await tap(453,422)
+	await tap(776,622)
+	require(game.state.c_flats==[0,0] and not game.state.get("c_cued",false),"C • scenery joins before cranking")
+	await shot("C-bridge")
+	await tap(1151,469)
 	require(game.state.get("c_cued",false),"C • run the light cue")
 	require(game.pointer_at(at(576,615))=="action" and game.pointer_at(at(516,615))=="default",
 		"C • live lamps have independent outlines after reframing")
@@ -95,18 +178,30 @@ func solo_d():
 	require(game.pointer_at(at(715,125))=="inspect" and game.pointer_at(at(637,125))=="default",
 		"D • print gaps are inert")
 	require(game.pointer_at(at(1377,837))=="take" and game.pointer_at(at(1296,837))=="default",
-		"D • thread reel excludes floor")
+		"D • scissors exclude the floor")
 	await scene(1377,837)
-	await select("spool")
-	await scene(568,125)
+	await select("scissors")
+	await scene(715,125)
 	await scene(1083,599)
-	require(game.sel=="spool" and not game.detail,"D • wrong print and seat leave reel selected")
+	require(game.sel=="scissors" and not game.detail and not game.has_item("balloon"),
+		"D • touching the balloon does not cut the tether")
 	await clear_item()
 	await scene(715,125)
-	require(game.detail=="prints" and game.pointer_at(Vector2(838,300))=="action","D • enlarge the print clue")
-	await select("spool")
-	await tap(838,300)
-	require(game.has_item("balloon") and not game.has_item("spool"),"D • pull balloon from the print")
+	require(game.detail=="prints","D • enlarge the print clue")
+	await tap(1588,74)
+	await scene(969,731)
+	require(game.detail=="knot" and game.pointer_at(Vector2(877,450))=="action",
+		"D • the red line leads to the chair leg in both views")
+	await shot("D-knot")
+	await select("scissors")
+	await tap(877,450)
+	require(game.state.d_cut and not game.has_item("balloon") and not game.has_item("scissors")
+		and game.pointer_at(at(856,333))=="take","D • the released balloon is a separate pickup")
+	await shot("D-free")
+	await revisit()
+	await scene(856,333)
+	require(game.has_item("balloon") and game.pointer_at(at(856,333))=="default",
+		"D • collect the freed balloon once after a reload")
 	await select("balloon")
 	await scene(1122,369)
 	require(game.state.get("d_slide","")=="balloon","D • tether balloon to real chair")

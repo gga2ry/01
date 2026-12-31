@@ -70,6 +70,16 @@ func at(x:float,y:float) -> Vector2:
 func scene(x:float,y:float):
 	var p=at(x,y)
 	require(game.FULL.has_point(p),"In frame "+str(Vector2(x,y)))
+	var glow=game.world.get_node_or_null("ExitLight")
+	if glow:
+		require(glow.mouse_filter==Control.MOUSE_FILTER_IGNORE and glow.material==game.exit_light,
+			game.room+" • light follows the door without intercepting input")
+		var mount:Vector4=glow.material.get_shader_parameter("handle")
+		var center=Vector2(mount.x+mount.z,mount.y+mount.w)*.5
+		var local=center*game.FULL.size/game.texture(game.room).get_size()
+		require(game.pointer_at(at(local.x,local.y))=="travel",game.room+" • lit handle leads to exit")
+	elif game.pointer_at(p)=="travel":
+		require(false,game.room+" • exit is ready but handle is dark")
 	await tap(roundi(p.x),roundi(p.y))
 
 func shot(label:String):
@@ -81,6 +91,7 @@ func shot(label:String):
 # Leave after a puzzle changes the room, then read back the on-disk progress.
 func revisit():
 	var room=game.room
+	var lit=game.world.has_node("ExitLight")
 	var contents=game.inventory.duplicate()
 	var state=game.state.duplicate(true)
 	var view=game.lighting.duplicate()
@@ -93,3 +104,6 @@ func revisit():
 	await tree.create_timer(.28).timeout
 	require(game.room==room and game.state==state and game.inventory==contents
 		and game.lighting==view and not game.sel,room+" resumed inventory, puzzle, lighting and framing")
+	if lit:
+		require(game.world.has_node("ExitLight") and game.exit_light.get_shader_parameter("progress")==1.,
+			room+" • re-entry keeps the exit lit without replaying the glint")

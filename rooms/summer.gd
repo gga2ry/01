@@ -6,6 +6,9 @@ const THREADS := [Rect2(1016,97,66,82), Rect2(1084,97,64,82), Rect2(1151,97,61,8
 const MINERALS := [Rect2(1189,400,74,74), Rect2(1263,400,74,74),
 	Rect2(1350,400,74,74), Rect2(1420,400,74,74)]
 const SPECTRUM := [1,3,2,0]  # white light, amber, green, violet
+const PRISM_SLOTS := [Rect2(308,231,114,114),Rect2(1242,95,114,114),
+	Rect2(1242,231,114,114),Rect2(1242,367,114,114)]
+const RAYS := [Color("#fffdf0"),Color("#ffbf50"),Color("#56deaf"),Color("#c39bff")]
 const JARS := [Rect2(1202,162,66,107),Rect2(1264,162,66,107),
 	Rect2(1339,162,66,107),Rect2(1417,162,66,107)]
 const HEIGHTS := [2,1,0,3] # all four specimens stand on the same shelf
@@ -270,7 +273,6 @@ func _workshop():
 	# Completed saves from before the pocket puzzle keep their unlatched door.
 	var unlock= (v("mended") and not v("pocket_lock")) or g.has_item("door_key")
 	g.shape("workshop_exit",[1435,83,1664,72,1664,685,1435,678],"travel" if unlock else "action")
-	if unlock: _unlatched(1492,441)
 	if g.has_item("carrot") or v("carrot_set"):
 		_empty_hoop()
 	elif v("pocket_lock"):
@@ -387,11 +389,6 @@ void fragment() {
 	var mask:=ShaderMaterial.new()
 	mask.shader=shader
 	art.material=mask
-
-func _unlatched(x:int,y:int):
-	if g.phase!="play": return
-	g.slab(g.canvas,Rect2(x-39,y-39,78,78),INK,PAPER,39,3)
-	g.glyph(g.canvas,"unlocked",Rect2(x-25,y-25,50,50),PAPER)
 
 func _fabric(source:Rect2, dest:Rect2, feather:Vector2, mask_kind:=0) -> TextureRect:
 	if not cutout:
@@ -772,18 +769,24 @@ func _stone(index:int,r:Rect2):
 	return g.cutout("F",STONES[index],MINERALS[index].position,r.position,r.size.x/74.0)
 
 func _minerals():
-	g.slab(g.canvas,Rect2(299,45,1066,695),INK,PAPER,18,10)
-	g.crop("F",Rect2(832,500,342,139),Rect2(453,70,758,308))
+	g.slab(g.canvas,Rect2(267,48,1130,695),INK,PAPER,18,10).mouse_filter=Control.MOUSE_FILTER_STOP
+	g.crop("F",Rect2(871,503,265,160),Rect2(496,85,672,406))
 	var seq:Array=v("spectrum",[])
-	# One incident ray, the prism, then three outgoing wavelengths.
-	var xs=[484,772,939,1106]
-	g.glyph(g.canvas,"arrow",Rect2(655,410,68,68),PAPER)
+	# Read the incoming light at left and the three samples from top to bottom.
 	for i in 4:
-		var r=Rect2(xs[i],395,106,106)
-		g.slab(g.canvas,r.grow(4),Color("#091519"),GOLD if i==seq.size() else Color("#836d4d"),7)
+		var r:Rect2=PRISM_SLOTS[i]
+		var ray:Color=RAYS[i]
+		var active:=i==seq.size()
+		var x:=431 if i==0 else 1177
+		g.glyph(g.canvas,"arrow",Rect2(x,r.position.y+29,56,56),ray)
+		g.slab(g.canvas,r.grow(4),Color("#091519"),ray if active else Color(ray,.45),7)
+		if active: _glow(r.get_center(),99,Color(ray,.17))
 		if i<seq.size():
 			_stone(seq[i],r)
 			g.spot("undo"+str(i),r)
+		elif active and v("prism_imprint"):
+			# After a missed arrangement the active mount also hints by shape.
+			_stone(SPECTRUM[i],r).modulate=Color(1,1,1,.21)
 		var stone=Rect2(492+171*i,537,163,163)
 		var gem=_stone(i,stone)
 		if i in seq:
@@ -804,12 +807,13 @@ func _choose_gem(i:int):
 		return
 	g.busy=true
 	# Do not persist a four-gem attempt before its result is known.
-	_stone(i,Rect2(1106,395,106,106))
+	_stone(i,PRISM_SLOTS.back())
 	g.slab(g.canvas,Rect2(492+171*i,537,163,163),Color("#07151daf"))
 	await g.get_tree().create_timer(.35).timeout
 	g.busy=false
 	if seq!=SPECTRUM:
 		g.state.spectrum=[]
+		g.state.prism_imprint=true
 		g.refresh()
 		g.no()
 		return

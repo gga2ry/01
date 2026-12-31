@@ -6,9 +6,9 @@ const RECTS = {
 	"A":{"coin":Rect2(198,64,569,593), "towel":Rect2(1131,68,855,597)},
 	"B":{"spray":Rect2(111,90,473,590), "towel":Rect2(596,318,582,353),
 		"key":Rect2(145,800,952,346)},
-	"C":{"spool":Rect2(263,35,488,456), "paper_moon":Rect2(817,26,449,461),
+	"C":{"gear":Rect2(0,0,1254,1254), "paper_moon":Rect2(817,26,449,461),
 		"pass":Rect2(231,520,1054,491)},
-	"D":{"spool":Rect2(117,169,399,316), "hat":Rect2(677,119,528,384),
+	"D":{"scissors":Rect2(80,128,1516,750), "hat":Rect2(677,119,528,384),
 		"balloon":Rect2(214,655,203,583), "key":Rect2(652,813,568,228)},
 	"E":{"spool":Rect2(46,94,464,364), "button":Rect2(592,93,344,348),
 		"butterfly":Rect2(999,56,501,401), "pin":Rect2(91,529,373,436),
@@ -20,7 +20,7 @@ const RECTS = {
 static var masks := {}
 
 static func sheet(room:String,id:String) -> String:
-	if id=="carrot": return "carrot"
+	if id in ["gear","scissors","carrot"]: return id
 	return "extras" if id=="door_key" else "props_"+room
 
 static func place(ui, parent:Control, id:String, dest:Rect2) -> TextureRect:
