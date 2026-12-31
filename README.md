@@ -24,7 +24,20 @@
 - 회전판은 눌러 돌리거나 휠로 양방향 조작할 수 있습니다. 팝콘 수레의 온도는 버튼을 누를 때만 바뀝니다.
 - 스크린 아래의 작은 장면을 누르면 그곳으로 이동합니다. 등대는 다시 누르면 신호를 반복하고, 카페에서는 따를 잔과 받을 잔을 차례로 누릅니다. 화가의 흰 물감으로는 붓을 씻을 수 있습니다.
 - 상영을 마치면 ‘상영이 끝났습니다’가 잠시 나타납니다. 왼쪽 위 체크 표시를 누르면 그림 목록으로 돌아갑니다. 완료한 그림을 다시 열어도 밤의 마을을 둘러보며 특별 엽서를 찾을 수 있습니다. 별은 하나씩 누르거나 드래그로 이을 수 있습니다.
-- 이전 판에서 상영을 마친 기록은 그대로 이어집니다. 새 퍼즐을 전부 보려면 옥상 영화관 왼쪽 위 메뉴의 다시 시작을 누릅니다. 이때 다른 방의 진행 기록은 유지됩니다.
+- 이전 판에서 상영을 마친 기록은 그대로 이어집니다. 왼쪽 위 메뉴에서 다시 시작을 선택하면 이 그림의 진행만 초기화됩니다.
+
+### 광장의 여섯 에피소드
+
+상영 전이나 후에 자유롭게 둘러볼 수 있습니다. 광장에서 직접 이웃을 누르거나 왼쪽 위 사진 버튼으로 필름을 펼치세요. 끝낸 에피소드는 흑백에서 컬러로 바뀝니다. 열쇠와 특별 엽서는 기존 상영 경로에서 얻습니다.
+
+- 꽃집 발코니에서 물이 퍼지는 방향과 벌이 앉는 꽃을 살펴보세요.
+- 찻잔 모자가 비눗방울을 붑니다. 아이와 엄마에게 말을 걸면 각각 다르게 반응합니다.
+- 식빵 신사와 강아지가 간식을 고릅니다. 같은 접시도 열기와 김에 따라 반응이 달라집니다.
+- 시계탑은 종의 울림이 남아 있는 동안 별이 빛납니다.
+- 고양이 사진에서 배경 조각을 누르면 광장의 해당 구역이 확대됩니다.
+- 객석에서는 소리를 낸 배우를 찾습니다. 소리를 꺼도 화면 위의 그림 조각이 단서가 됩니다.
+
+여섯 편이 전부 컬러가 되면 필름 아래 사진 버튼을 누르세요. 인화지를 문지르거나 여러 곳을 톡톡 두드려 단체사진을 현상합니다. 사진 속 얼굴과 촬영용 슬레이트에도 장면이 숨어 있습니다.
 
 ## 공통 조작
 
@@ -61,6 +74,7 @@ godot --headless --export-release Linux build/Stages.x86_64
 - `rooms/stages.tscn`에서 시작합니다. `gallery.gd`가 방 선택을, `journey.gd`가 가방과 저장, 장면 전환을 맡습니다. `puzzle.gd`를 상속한 `coast.gd`, `theatre.gd`, `summer.gd`에서 각 방의 조작을 정의합니다.
 - `rooms/cinema.gd`가 옥상 영화관의 상호작용과 소품을, `cinema_tin.gd`와 `cinema_film.gd`가 회전판과 필름 퍼즐을 담당합니다. `rooftop_view.gd`는 원화에 맞춘 클릭 영역과 카메라를 함께 이동합니다. `summer_water.gdshader`는 수면 반사와 영사기 바퀴를, `roof_light.gdshader`는 해질 무렵의 조명과 영사기 빛을 처리합니다.
 - `cinema_pop.gd`는 수레의 온도를 처리합니다. `cinema_beacon.gd`, `cinema_coffee.gd`, `cinema_painter.gd`에서 되찾은 색을 `cinema_print.gdshader`가 옥상과 확대 화면에 똑같이 적용합니다. `cinema_dream.gd`는 분수에서 이은 별의 경로를 저장합니다.
+- `cinema_street.gd`가 광장의 에피소드와 필름을 연결합니다. `cinema_comic.gd`는 두 장의 표정 모음에서 장면을 가져옵니다. `cinema_develop.gd`는 현상 도중에도 작은 흑백 마스크를 저장합니다.
 - 옥상 영화관의 전체 그림은 `G.png` 위에 `balcony_can.png`, `window_boy.png`, `moka.png`, `cups.png`, `toast.png`를 얹어 완성합니다. 다섯 레이어의 해상도는 배경의 두 배입니다. 배치 좌표는 `rooftop_view.gd`의 `PORTRAITS`에 있습니다.
 - 원화 `rooms/art/A.png`부터 `F.png`까지는 1672×941입니다. 그림과 클릭 영역을 하나의 1664×936 좌표계에 두고, `look()`으로 카메라와 `exposure.gdshader`의 조명을 함께 전환합니다. 가방과 확대 화면은 고정됩니다.
 - `items.gd`가 방과 물건 이름에 따라 `rooms/art/props_A.png`부터 `props_G.png`, `gear.png`, `scissors.png`, `carrot.png`, `extras.png`에서 27개 소품 영역을 찾습니다. 획득 연출, 가방, 확대, 조합, 커서에 같은 원화를 씁니다. 방 안의 소품은 윤곽을 따라 판정하고 바느질함처럼 칸이 있는 화면은 칸 전체에 같은 커서와 클릭 동작을 적용합니다.
@@ -76,9 +90,11 @@ godot --headless --export-release Linux build/Stages.x86_64
 ~~~sh
 XDG_DATA_HOME="$PWD/build/stages-test" godot --headless --fixed-fps 60 --script res://tests/stages.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/cinema-test" godot --headless --fixed-fps 60 --script res://tests/cinema.gd -- --test-save
+XDG_DATA_HOME="$PWD/build/shorts-cinema-test" godot --headless --fixed-fps 20 --script res://tests/shorts.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/night-test" godot --headless --fixed-fps 60 --script res://tests/play.gd -- --test-save
 python3 tests/browser.py build/Stages.html build/cinema --desktop --cinema
 python3 tests/browser.py build/Stages.html build/cinema-touch --cinema
+python3 tests/browser.py build/Stages.html build/shorts-touch --shorts
 python3 tests/browser.py build/Stages.html build/touch --rooms
 python3 tests/browser.py build/Stages.html build/pointers --desktop --rooms
 python3 tests/browser.py build/Stages.html build/tray-touch --sewing

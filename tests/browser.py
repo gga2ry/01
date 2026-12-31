@@ -14,6 +14,7 @@ route = arg.add_mutually_exclusive_group()
 route.add_argument("--rooms", action="store_true")
 route.add_argument("--sewing", action="store_true")
 route.add_argument("--cinema", action="store_true")
+route.add_argument("--shorts", action="store_true")
 arg.add_argument("--chromium", default="/usr/bin/chromium")
 opt = arg.parse_args()
 opt.output.mkdir(parents=True, exist_ok=True)
@@ -84,6 +85,33 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
 
     load()
     shot("00-stages")
+    if opt.shorts:
+        tap(232,270,1200)
+        tap(508,153,1050)
+        shot("tower")
+        tap(434,348,420)
+        tap(1230,348,420)
+        tap(832,640,2100)
+        shot("bird")
+        tap(76,73,1000)
+        shot("one-print")
+
+        def colored(x,y):
+            pic=Image.open(opt.output/"one-print.png").convert("RGB")
+            frame=pic.crop((*point(x-100,y-100),*point(x+100,y+100)))
+            return ImageStat.Stat(frame.convert("HSV").getchannel("S")).mean[0]
+
+        assert colored(520,556)>colored(832,556)+45, "Bell short should be in color"
+        tap(832,556,950)
+        tap(474,634,1100)
+        shot("find-boat")
+        tap(550,255,640)
+        shot("sailor")
+        assert requests==[url], requests
+        assert not errors,errors
+        ctx.close()
+        browser.close()
+        raise SystemExit(0)
     if opt.cinema:
         # The three street portraits stamp the magazine in any order.
         tap(232,270,1200)

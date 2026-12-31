@@ -9,6 +9,7 @@ const Coffee = preload("res://rooms/cinema_coffee.gd")
 const Painter = preload("res://rooms/cinema_painter.gd")
 const Dream = preload("res://rooms/cinema_dream.gd")
 const Pop = preload("res://rooms/cinema_pop.gd")
+const Street = preload("res://rooms/cinema_street.gd")
 const Evening = preload("res://rooms/roof_light.gd")
 const SUN = preload("res://rooms/summer_water.gdshader")
 const INK = preload("res://rooms/stamp_ink.gdshader")
@@ -31,6 +32,7 @@ var coffee
 var painter
 var dream
 var pop
+var street
 var turning:Control
 var light:ShaderMaterial
 var projected:Control
@@ -49,6 +51,7 @@ func _init(game):
 	painter=Painter.new(g)
 	dream=Dream.new(g)
 	pop=Pop.new(g)
+	street=Street.new(g)
 	# Previously screened saves keep the finale, including access to the key.
 	if not v("color_print"):
 		if g.phase=="done":
@@ -96,6 +99,7 @@ func town(scene:TextureRect):
 	g.canvas.scale=g.FULL.size/PAPER
 	_terrace()
 	_square()
+	street.install(water)
 	if g.phase=="done" and not g.detail:
 		g.coin(g.page,"check",181,71,g._home,82,true)
 
@@ -109,7 +113,7 @@ func _terrace():
 			1325,375,1330,321,1309,303],"inspect")
 	g.shape("cart",[1395,236,1412,211,1452,198,1507,205,1549,224,1549,252,1535,256,
 		1549,322,1545,380,1487,403,1444,398,1404,382,1393,321,1410,310,1411,252,1395,250],"inspect")
-	# From the seats players can zoom in on the actors on the screen.
+	# Each spectator is also an actor in the sound-effects short.
 	g.shape("seats",[690,325,714,298,714,260,761,253,789,312,809,312,820,270,
 		879,263,901,277,907,320,925,284,1028,277,1038,311,1070,269,1104,284,
 		1127,321,1144,289,1204,280,1234,330,1214,416,686,423],"inspect")
@@ -179,7 +183,9 @@ func detail(id:String):
 				bucket=g.pickup("popcorn","popcorn",BUCKET)
 		"window":
 			window_plate=_plate("bulb_happy" if v("trade") else "bulb_wait")
-			if not v("trade"):
+			if v("trade"):
+				g.spot("crunch",Rect2(552,237,484,584))
+			else:
 				g.shape("neighbour",[557,465,589,316,711,249,857,285,918,402,
 					980,752,955,799,627,794,647,593])
 				g.shape("neighbour",[1001,145,1070,78,1190,10,1307,16,1450,109,
@@ -196,6 +202,8 @@ func detail(id:String):
 		"cat":
 			var snap=g.crop("neighbours",Rect2(839,3,830,464),Rect2(240,137,1184,662))
 			snap.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			g.spot("purr",Rect2(622,444,426,139))
+			g.coin(g.canvas,"photo",319,719,g.open.bind("kittens"),82)
 			if g.phase=="done" and not v("dream"):
 				g.spot("wish",Rect2(644,145,297,174),"inspect")
 			if _key_waiting():
@@ -207,6 +215,7 @@ func detail(id:String):
 				var shade=g.item("star_key",Rect2(-3,5,128,128))
 				shade.self_modulate=Color("#60391d77")
 				g.pickup("star_key","star_key",KEY)
+		_: street.show(id)
 	if id in Film.SOURCES and v(id) and g.phase!="done":
 		film.receipt(id)
 
@@ -253,8 +262,11 @@ func _machine():
 	g.shape("spin" if v("wound") else "spindle",ring)
 
 func act(id:String):
+	if not g.detail:
+		if id=="shaker" and not v("running") and g.sel in ["bulb","crank"]:
+			id="projector"
+		if street.act(id): return
 	if id in GUESTS:
-		if g.sel: return g.no()
 		var stamps:Array=v("stamps",[]).duplicate()
 		if id not in stamps:
 			stamps.append(id)
@@ -263,6 +275,7 @@ func act(id:String):
 			g.fx("stamp")
 		else: g.fx("paper")
 		g.open("album")
+		street.comic.pop(street.GAGS[id],Vector2(1390,395),192.,.93)
 		return
 	if id in SCENES:
 		if g.sel: return g.no()
@@ -282,9 +295,10 @@ func act(id:String):
 			var at={"coupon":Vector2(836,764),"star_key":KEY.get_center(),"crank":Vector2(821,464),"popcorn":BUCKET.get_center()}
 			await g.give(id,at[id])
 			g.open("")
-		"seats":
-			if g.sel: return g.no()
-			view.focus(Vector2(946,249))
+		"crunch":
+			street.comic.pop(20,Vector2(1144,540))
+		"purr":
+			street.comic.pop(3 if v("kittens") else 15,Vector2(978,546))
 		"album","bike":
 			if g.sel: return g.no()
 			g.fx("paper" if id!="bike" else "drawer")
@@ -314,7 +328,7 @@ func act(id:String):
 			else: g.fx("knock")
 		"neighbour":
 			if g.sel=="popcorn": await _trade()
-			else: g.no()
+			else: street.comic.pop(21 if g.sel else 4,Vector2(529,489))
 		"socket","spindle":
 			var part="crank" if id=="spindle" else "bulb"
 			if g.sel==part: await _install(part)

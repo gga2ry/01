@@ -82,6 +82,7 @@ func _neighbours():
 	await f.select("coupon")
 	await f.scene(921,560)
 	f.require(not g.detail and g.sel=="coupon" and g.has_item("coupon"),"G • wrong target retains coupon")
+	f.require(g.page.has_node("Aside"),"G • neighbour reacts to the wrong item")
 	await f.scene(1465,306)
 	f.require(g.detail=="cart" and not g.has_item("coupon"),"G • exchange at the cart")
 	f.require(not g.state.get("popped",false),"G • coupon opens the kettle")
@@ -125,7 +126,7 @@ func _projector():
 	await f.tap(821,464)
 	f.require(not g.detail and g.has_item("crank"),"G • collect crank")
 	await f.select("crank")
-	await f.scene(1261,215)
+	await f.scene(1343,300) # The projectionist accepts parts, too.
 	f.require(g.detail=="machine" and not g.has_item("crank"),"G • crank mounted")
 	await f.shot("G-08-projector")
 	await f.tap(1076,371)

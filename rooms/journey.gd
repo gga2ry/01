@@ -244,7 +244,7 @@ func refresh():
 		if detail:
 			_show_detail()
 		else:
-			coin(page,"menu",75,71,_menu,90)
+			coin(page,"menu",75,100 if room=="G" else 71,_menu,90)
 		if room=="G":
 			puzzle.view.mount()
 			if puzzle.show_bag(): _bag()
