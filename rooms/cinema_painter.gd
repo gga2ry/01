@@ -34,6 +34,8 @@ const OBJECTS = [
 
 var g
 var ink:ShaderMaterial
+var prompt:Label
+var samples:Array
 
 func _init(game):
 	g=game
@@ -50,6 +52,15 @@ func detail():
 	art.material=ink
 	var marks:int=g.state.get("painter_marks",0)
 	ink.set_shader_parameter("painted",_bits(marks))
+	# The two wells remember individual choices even after the white
+	# paint on the palette has turned into the final mixed colour.
+	var strip=g.slab(g.canvas,Rect2(652,839,360,81),Color("#14151ef8"),g.CREAM,19)
+	strip.mouse_filter=Control.MOUSE_FILTER_STOP
+	samples.clear()
+	for i in 2:
+		samples.append(g.slab(strip,Rect2(23+i*74,21,39,39),g.INVISIBLE,g.CREAM,20))
+	g.txt(strip,"+",Rect2(61,14,36,51),30)
+	prompt=g.txt(strip,"",Rect2(145,0,202,81),31,g.CREAM,true)
 	_load_brush(g.state.get("painter_mix",0))
 	for dab in DABS:
 		g.shaped(panel,DABS[dab],_dip.bind(dab),"Pigment"+str(dab),"action")
@@ -63,6 +74,12 @@ func _bits(mask:int) -> Vector3:
 func _load_brush(mask:int):
 	ink.set_shader_parameter("picked",_bits(mask))
 	ink.set_shader_parameter("pigment",PIGMENTS[mask])
+	prompt.text="칠할 곳" if mask in MIXES else "색 섞기"
+	var colors=[]
+	for dab in [RED,YELLOW,BLUE]:
+		if mask & dab: colors.append(PIGMENTS[dab])
+	for i in 2:
+		samples[i].get_theme_stylebox("panel").bg_color=colors[i] if i<colors.size() else g.INVISIBLE
 
 func _dip(dab:int):
 	if g.busy: return

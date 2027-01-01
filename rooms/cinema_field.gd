@@ -1,6 +1,7 @@
 extends RefCounted
 ## Record in-world objects, never the device microphone. The mixing room
 ## plays back the same takes, including the three sounds that do not fit.
+const Target=preload("res://interface.gd").Target
 const TOOLS={
 	"deck":Rect2(8,12,294,298),"mic":Rect2(343,17,239,294),"slate":Rect2(646,20,275,286),
 	"lenses":Rect2(957,11,290,301),"tray":Rect2(5,408,304,153),"rain":Rect2(314,320,308,298),
@@ -9,9 +10,6 @@ const TOOLS={
 	"fan":Rect2(926,644,324,253),"gull":Rect2(5,968,298,244),"woof":Rect2(304,992,322,224),
 	"sneeze":Rect2(633,940,282,298),"film":Rect2(932,959,315,277)}
 const LOCATIONS={"garden":"rain","cups":"hooves","bike":"thunder","coffee":"wind","cart":"fire","gull":"gull","dog":"woof","shaker":"sneeze"}
-const PINS={"rain":Vector2(314,319),"hooves":Vector2(276,656),"thunder":Vector2(428,548),
-	"wind":Vector2(632,595),"fire":Vector2(1488,184),"gull":Vector2(157,41),
-	"woof":Vector2(961,814),"sneeze":Vector2(1325,323)}
 const YELLOW=Color("#ffcd56")
 const PAPER=Color("#fff1ce")
 const RED=Color("#c63424")
@@ -28,7 +26,8 @@ var right:Control
 var step=0
 var dial:Control
 var beat_marks=[]
-var last=0
+var sources={}
+var sweep:Tween
 
 func _init(game):
 	g=game
@@ -56,27 +55,76 @@ func arm(goal:=""):
 
 func mark():
 	var cut=g.puzzle.cut
-	# In recording mode there is only one action for each local sound.
-	for id in PINS:
-		var hit=cut.badge(g.canvas,PINS[id],"mic",_visit.bind(id),"Mic_"+id,65.,not cut.ok(id))
-		if cut.ok(id):
-			var dot=g.slab(hit,Rect2(42,42,34,34),Color("#145e46"),PAPER,17)
-			g.glyph(dot,"check",Rect2(5,5,24,24))
-	var head=g.slab(g.page,Rect2(618,22,428,93),INK,YELLOW,19,5)
-	icon(head,"deck",Rect2(14,9,77,75))
-	g.txt(head,"효과음  "+str(cut.count(3))+" / 5",Rect2(100,11,205,70),27,PAPER,true)
+	sources.clear()
+	# Only real sound sources take input, using the town's original contours.
+	for hit in g.canvas.get_children():
+		if not hit is Target: continue
+		if hit.tag not in LOCATIONS:
+			hit.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			continue
+		var key=LOCATIONS[hit.tag]
+		hit.tag="Mic_"+key
+		hit.kind="action"
+		sources[key]=hit
+		hit.mouse_entered.connect(hit.highlight.bind(true))
+		hit.mouse_exited.connect(hit.highlight.bind(false))
+	var back=g.hotspot(g.canvas,Rect2(Vector2.ZERO,g.canvas.size),_guide,"FieldRoom","default")
+	g.canvas.move_child(back,0)
+	var count=cut.count(3)
+	var missing=cut.missing()
+	if wanted=="":
+		for key in cut.REELS[3]:
+			if not cut.ok(key):
+				wanted=key
+				break
+	var control=g.hotspot(g.page,Rect2(590,20,484,96),_monitor,"Playback")
+	control.item_target=false
+	var head=g.slab(control,Rect2(0,0,484,96),INK,YELLOW,16,4)
+	icon(head,"deck",Rect2(13,9,80,78))
+	g.txt(head,"녹음  "+str(count)+" / 5",Rect2(104,12,162,72),28,PAPER,true)
 	if wanted in cut.REELS[3]:
-		var idx=[3,0,2,1,4][cut.REELS[3].find(wanted)]
-		var art=g.picture(head,cut.mixing.shot(idx),Rect2(300,12,114,68))
-		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	else: icon(head,"mic",Rect2(324,10,70,70))
+		var art=g.picture(head,cut.mixing.shot(cut.mixing.ORDER.find(wanted)),Rect2(264,13,126,70))
+		art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		g.glyph(head,"sound",Rect2(408,24,49,49),YELLOW)
+	elif wanted:
+		icon(head,wanted,Rect2(277,8,105,79))
+		g.glyph(head,"sound",Rect2(408,24,49,49),YELLOW)
+	else:
+		g.txt(head,"편집실" if missing==-1 else cut.TABS[missing],Rect2(272,10,137,76),27,YELLOW,true)
+		g.glyph(head,"arrow",Rect2(416,27,42,42),YELLOW)
+	g._accent(control,head)
 	cut.badge(g.page,Vector2(1581,76),"slate",cut.board.bind(3),"CallSheet",95.,true)
+
+func _monitor():
+	if wanted:
+		g.fx(wanted)
+		_guide()
+	elif g.puzzle.cut.missing()==-1:
+		armed=false
+		g.open("mixing")
+	else: g.puzzle.cut.board(-1)
+
+func _guide():
+	# An exploratory tap on empty ground (or listening to a sample) sweeps
+	# across the remaining sources. No persistent pointers or answer key.
+	if sweep and sweep.is_valid(): return
+	sweep=g.canvas.create_tween()
+	var recordings=g.state.get("recordings",[])
+	for key in sources:
+		if key in recordings: continue
+		var hit=sources[key]
+		sweep.tween_callback(hit.highlight.bind(true))
+		sweep.tween_interval(.10)
+	sweep.tween_interval(.52)
+	sweep.tween_callback(_clear_glow)
+
+func _clear_glow():
+	for hit in sources.values():
+		if is_instance_valid(hit) and not hit.is_hovered(): hit.highlight(false)
 
 func listen(id):
 	if id in LOCATIONS: _visit(LOCATIONS[id])
-	else:
-		g.fx("knock")
-		g.puzzle.notice("마이크를 골라 주세요","sound",.75)
+	else: _guide()
 
 func _visit(id):
 	source=id
@@ -84,22 +132,26 @@ func _visit(id):
 	g.fx("button")
 	g.open("field")
 
-func _prop(id,center:Vector2,width:float,tag:String,which:int):
+func _prop(id,center:Vector2,width:float,tag:String,which:int,mirrored:=false):
 	var size=TOOLS[id].size*width/TOOLS[id].size.x
 	var prop=icon(stage,id,Rect2(center-size*.5,size))
 	var tap=g.hotspot(prop,Rect2(Vector2.ZERO,size),_press.bind(which),tag)
 	tap.mask=BitMap.new()
-	tap.mask.create_from_image_alpha(prop.texture.get_image(),.22)
+	var silhouette=prop.texture.get_image()
+	if mirrored:
+		prop.flip_h=true
+		silhouette.flip_x()
+	tap.mask.create_from_image_alpha(silhouette,.22)
 	tap.item_target=false
+	g._accent(tap,prop)
 	return prop
 
 func detail():
 	step=0
-	last=-1
 	beat_marks=[]
 	stage=g.box(g.canvas,g.FULL)
 	g._photo(stage,"field_studio",g.FULL).mouse_filter=Control.MOUSE_FILTER_STOP
-	var deck=_prop("deck",Vector2(315,626),313.,"Tape",2)
+	_prop("deck",Vector2(315,626),313.,"Tape",2)
 	dial=g.slab(stage,Rect2(275,389,79,61),RED,PAPER,24)
 	g.txt(dial,"REC",Rect2(0,2,79,51),23,PAPER,true)
 	var pulse=dial.create_tween().set_loops()
@@ -107,7 +159,6 @@ func detail():
 	pulse.tween_property(dial,"modulate:a",1.,.62)
 	var mic=icon(stage,"mic",Rect2(469,663,206,276))
 	mic.rotation=.42
-	var steps=2
 	right=null
 	match source:
 		"rain":
@@ -115,14 +166,11 @@ func detail():
 			right=_prop("rain",Vector2(824,461),366.,"Can",1)
 		"hooves":
 			left=_prop("hooves",Vector2(824,586),315.,"LeftCup",0)
-			right=_prop("hooves",Vector2(1264,586),315.,"RightCup",1)
-			right.flip_h=true
-			steps=4
+			right=_prop("hooves",Vector2(1264,586),315.,"RightCup",1,true)
 		"thunder":
 			left=_prop("thunder",Vector2(1055,458),655.,"Sheet",0)
 			left.material=ShaderMaterial.new()
 			left.material.shader=FLEX
-			steps=3
 		"wind":
 			left=_prop("wind",Vector2(1180,466),205.,"Bottle",0)
 			right=_prop("fan",Vector2(780,612),302.,"Breeze",1)
@@ -131,36 +179,40 @@ func detail():
 			right=_prop("corn",Vector2(769,689),146.,"Kernels",1)
 		_:
 			left=_prop(source,Vector2(1050,492),513.,"Voice",0)
-			steps=1
-	var strip=g.slab(stage,Rect2(789,786,480,86),INK,YELLOW,40,6)
+	# A left-to-right strip shares its prop illustrations with the stage.
+	# Lift the next beat slightly, leaving completed beats in the strip.
+	var symbols=[source]
+	match source:
+		"rain": symbols=["tray","rain"]
+		"hooves": symbols=["hooves","hooves","hooves","hooves"]
+		"thunder": symbols=["thunder","thunder","thunder"]
+		"wind": symbols=["fan","wind"]
+		"fire": symbols=["corn","fire"]
+	var steps=symbols.size()
+	var width=120*steps+28
+	var strip=g.slab(stage,Rect2(1030-width*.5,790,width,108),INK,YELLOW,14,4)
 	for i in steps:
-		var x=240.+97.*(i-(steps-1)*.5)
-		var spot=g.slab(strip,Rect2(x-27,16,54,54),Color("#473f42"),PAPER,27)
+		var x=120*i+24
+		var spot=g.slab(strip,Rect2(x,11,100,86),PAPER,INK,8)
+		var picture=icon(spot,symbols[i],Rect2(9,7,82,72))
+		if source=="hooves":
+			picture.flip_h=i%2==1
+			g.glyph(spot,"arrow",Rect2(31,31,36,36),INK).flip_h=i%2==0
 		beat_marks.append(spot)
-	if source=="hooves":
-		for i in steps:
-			g.glyph(beat_marks[i],"arrow",Rect2(9,9,36,36)).flip_h=i%2==0
-	elif source=="rain":
-		icon(beat_marks[0],"tray",Rect2(4,4,46,46))
-		icon(beat_marks[1],"rain",Rect2(7,7,40,40))
-	elif source=="wind" or source=="fire":
-		icon(beat_marks[0],"fan" if source=="wind" else "corn",Rect2(6,6,42,42))
-		icon(beat_marks[1],source,Rect2(6,6,42,42))
-	elif steps==1: g.glyph(beat_marks[0],"sound",Rect2(10,10,34,34))
+	_progress(0)
 
 func _progress(n):
 	step=n
 	for i in beat_marks.size():
-		beat_marks[i].self_modulate=Color(1.3,1.23,.55) if i<step else Color.WHITE
-		if i<step and not beat_marks[i].has_node("Lit"):
-			var light=g.slab(beat_marks[i],Rect2(3,3,48,48),YELLOW,g.INVISIBLE,24)
-			light.name="Lit"
-			g.glyph(light,"check",Rect2(8,8,32,32),INK)
+		var beat=beat_marks[i]
+		beat.position.y=1 if i==step else 11
+		beat.self_modulate=Color(1.2,1.,.41) if i==step else Color.WHITE
+		beat.modulate.a=.34 if i<step else (1. if i==step else .72)
 
 func _press(i:int):
 	if g.busy: return
 	if i==2:
-		g.fx("button")
+		g.fx(source)
 		g.puzzle.notice("녹음 중","sound",.72)
 		return
 	g.busy=true

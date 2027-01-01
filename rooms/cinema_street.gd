@@ -142,11 +142,7 @@ func show(id:String):
 	elif id=="audience": _audience()
 	elif id=="kittens": _kittens()
 	if id in SHORTS or id=="party":
-		var link=g.coin(g.page,"photo",76,73,_index,84)
-		if finished(id):
-			var seal=g.slab(link,Rect2(50,53,43,43),GOLD,NIGHT,22)
-			g.glyph(seal,"check",Rect2(8,8,27,27),NIGHT)
-			g.appear(seal,9,.22)
+		g.coin(g.page,"photo",76,73,_index,84,finished(id))
 
 func _photo(parent,id:int,center:Vector2,size:float,done:bool):
 	var board=g.slab(parent,Rect2(center-Vector2.ONE*size*.5,Vector2.ONE*size),PAPER,NIGHT,6,5)
@@ -155,8 +151,6 @@ func _photo(parent,id:int,center:Vector2,size:float,done:bool):
 		var m=ShaderMaterial.new()
 		m.shader=PRINT
 		art.material=m
-	var stamp=g.slab(board,Rect2(size-62,size-62,51,51),GOLD if done else NIGHT,PAPER,25)
-	g.glyph(stamp,"check" if done else "inspect",Rect2(10,10,31,31),NIGHT if done else PAPER)
 	return board
 
 func _sheet():
@@ -213,12 +207,14 @@ func _kittens():
 	for i in 3:
 		var done=finished("kit_"+str(i))
 		var center=Vector2(474+358*i,634)
-		var photo=_photo(g.canvas,i,center,304,done)
-		if not done:
-			# Show a piece of the actual search area to identify the landmark.
-			var hint=g.crop("G",LANDMARKS[i],Rect2(center-Vector2.ONE*140,Vector2.ONE*280))
+		var photo
+		if done:
+			photo=_photo(g.canvas,i,center,304,true)
+		else:
+			# The landmark fills the print until the kitten is found.
+			photo=g.slab(g.canvas,Rect2(center-Vector2.ONE*152,Vector2.ONE*304),PAPER,NIGHT,6,5)
+			var hint=g.crop("G",LANDMARKS[i],photo.get_rect().grow(-12))
 			hint.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			photo.get_child(1).reparent(hint,false)
 		g.hotspot(g.canvas,photo.get_rect(),_look.bind(i),"Clue"+str(i),"inspect")
 
 func _look(i:int):

@@ -92,6 +92,9 @@ func town(scene:TextureRect):
 	water.shader=SUN
 	water.set_shader_parameter("rolling",bool(v("running")))
 	scene.material=water
+	g.canvas=g.box(g.world,Rect2(Vector2.ZERO,PAPER))
+	g.canvas.scale=g.FULL.size/PAPER
+	cut.night.dress()
 	if v("running"):
 		projected=film.project()
 		if starting: projected.modulate.a=0.
@@ -105,7 +108,7 @@ func town(scene:TextureRect):
 	street.install(water)
 	cut.install()
 	if g.phase=="done" and not g.detail:
-		g.coin(g.page,"check",181,71,g._home,82,true)
+		g.coin(g.page,"stages",181,71,g._home,82,true)
 
 func _terrace():
 	if v("running"): g.shape("screen",[681,52,1009,52,1008,236,682,256],"inspect")
@@ -135,7 +138,6 @@ func _square():
 	g.shape("window",[866,511,965,518,965,632,920,649,850,632,854,598,869,598],"inspect")
 	g.shape("mail",[1517,726,1547,701,1574,704,1603,717,1592,747,1589,840,
 		1531,854,1520,834,1525,743],"inspect")
-	g.glyph(g.canvas,"star",Rect2(1550,769,18,18),Color("#b13728"))
 	g.shape("spyglass",[138,146,171,126,201,140,225,141,221,173,199,184,196,224,157,220],"inspect")
 	g.shape("coffee",[570,630,621,610,650,625,674,683,701,680,711,647,750,636,782,662,
 		759,764,672,778,590,747],"inspect")
@@ -231,14 +233,15 @@ func _album():
 	ink.shader=INK
 	ink.set_shader_parameter("collected",Vector3(float("ice" in stamps),float("cherries" in stamps),float("dog" in stamps)))
 	paper.material=ink
-	for i in 3:
-		if not GUESTS[i] in stamps: continue
-		var seal=g.slab(g.canvas,Rect2(506+429*i,514,85,85),Color("#ba3d2c"),Color("#fff2c7"),43)
-		g.glyph(seal,"check",Rect2(12,12,61,61))
-		if latest_stamp==GUESTS[i]:
-			seal.pivot_offset=seal.size*.5
-			seal.scale=Vector2.ONE*1.8
-			seal.create_tween().tween_property(seal,"scale",Vector2.ONE,.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if latest_stamp in GUESTS:
+		# Collected portraits already change from ink outlines to full color.
+		var slot=GUESTS.find(latest_stamp)
+		var stamp=g.crop("festival",Rect2(222+slot*428,224,400,392),Rect2(222+slot*428,224,400,392))
+		stamp.pivot_offset=stamp.size*.5
+		stamp.scale=Vector2.ONE*1.08
+		var settle=stamp.create_tween()
+		settle.tween_property(stamp,"scale",Vector2.ONE,.24).set_trans(Tween.TRANS_QUAD)
+		settle.tween_callback(stamp.queue_free)
 	latest_stamp=""
 	if not v("paid") and not g.has_item("coupon"):
 		var prize=Rect2(687,657,298,195)
@@ -351,7 +354,7 @@ func act(id:String):
 			if v("encore"):
 				g.fx("paper")
 				g.open("encore")
-				if unlocking: notice("특별 엽서가 도착했습니다","star",3.)
+				if unlocking: notice("특별 엽서가 도착했습니다","mail",3.)
 			else: g.no()
 
 func _pay():

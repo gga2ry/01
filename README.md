@@ -23,12 +23,12 @@
 - 휠을 돌리면 커서 위치를 중심으로 최대 2.5배까지 확대합니다. 그림을 드래그하거나 방향키로 이동하세요. 터치에서는 오른쪽 아래 확대·축소 버튼을 사용하고 한 손가락으로 움직입니다.
 - `+`, `−` 키로도 크기를 바꿀 수 있습니다. 모서리 네 개가 있는 버튼이나 `0` 키를 누르면 전체 풍경이 보입니다.
 - 회전판은 눌러 돌리거나 휠로 양방향 조작할 수 있습니다. 팝콘 수레의 온도는 버튼을 누를 때만 바뀝니다.
-- 스크린 아래의 작은 장면을 누르면 그곳으로 이동합니다. 등대는 다시 누르면 신호를 반복하고, 카페에서는 따를 잔과 받을 잔을 차례로 누릅니다. 화가의 흰 물감으로는 붓을 씻을 수 있습니다.
-- 오른쪽 위 슬레이트를 열면 영사실, 모자 소동, 밤의 풍경, 효과음 네 묶음이 보입니다. 각 묶음은 다섯 장면으로 구성됩니다. 잠긴 카드를 누르면 먼저 해결할 장면을 가리킵니다.
-- 식빵 신사의 강아지에게 간식을 준 후 모자를 따라가 보세요. 밤이 되면 광장의 별 다섯 개로 그림 퍼즐에 들어갈 수 있습니다. 영사기 옆 소금통을 누르면 이웃들이 연달아 반응합니다.
-- 녹음기를 찾으면 마이크 버튼이 생깁니다. 광장에 표시된 물건을 눌러 소리를 만드세요. 게임 안의 효과음을 사용하며 기기 마이크에 접근하지 않습니다. 녹음한 소리와 각 장면의 완료 여부는 저장됩니다.
-- 스무 장면의 도장이 모이면 효과음 편집실이 열립니다. 녹음과 필름 한 칸을 짝지어 넣고 재생 버튼으로 상영하세요. 소리를 바꿀 때는 원하는 칸만 다시 편집할 수 있습니다.
-- 상영을 마치면 ‘상영이 끝났습니다’가 잠시 나타납니다. 왼쪽 위 체크 표시를 누르면 그림 목록으로 돌아갑니다. 완료한 그림을 다시 열어도 밤의 마을을 둘러보며 특별 엽서를 찾을 수 있습니다. 별은 하나씩 누르거나 드래그로 이을 수 있습니다.
+- 스크린 아래의 작은 장면을 누르면 그곳으로 이동합니다. 등대는 다시 누르면 신호를 반복하고, 카페에서는 커피를 따를 주전자와 받을 주전자를 차례로 누릅니다. 화가의 흰 물감으로는 붓을 씻을 수 있습니다.
+- 오른쪽 위 필름 릴을 누르면 영사실, 모자 소동, 밤의 풍경, 효과음이 열립니다. 밝은 카드 아래에는 지금 할 행동이, 어두운 카드에는 먼저 필요한 장면이나 도구가 적혀 있습니다. 어두운 카드를 누르면 먼저 할 장면을 가리킵니다. 끝낸 장면은 연녹색으로 바뀝니다.
+- 식빵 신사의 강아지에게 간식을 준 후 모자를 따라가 보세요. 밤이 되면 가로등, 분수의 물고기, 창가의 부엉이, 고양이 위의 초승달, 화가의 캔버스를 눌러 그림 퍼즐을 엽니다. 영사기 옆 소금통을 누르면 이웃들이 연달아 반응합니다.
+- 녹음기를 찾으면 마이크 버튼이 생깁니다. 녹음 중 상단의 스피커를 누르면 목표 소리가 들립니다. 광장에서 소리를 낼 사물을 직접 눌러 보세요. 빈 곳을 누르면 아직 녹음하지 않은 대상이 잠시 밝아집니다. 게임 안의 효과음을 사용하며 기기 마이크에 접근하지 않습니다. 녹음한 소리와 각 장면의 완료 여부는 저장됩니다.
+- 스무 장면을 완성하면 효과음 편집실이 열립니다. 녹음과 필름 한 칸을 짝지어 넣고 재생 버튼으로 상영하세요. 소리를 바꿀 때는 원하는 칸만 다시 편집할 수 있습니다.
+- 상영을 마치면 ‘상영이 끝났습니다’가 잠시 나타납니다. 왼쪽 위 그림 버튼을 누르면 그림 목록으로 돌아갑니다. 완료한 그림을 다시 열어도 밤의 마을을 둘러보며 특별 엽서를 찾을 수 있습니다. 별은 하나씩 누르거나 드래그로 이을 수 있습니다.
 - 이전 판에서 상영을 마친 기록은 그대로 이어집니다. 왼쪽 위 메뉴에서 다시 시작을 선택하면 이 그림의 진행만 초기화됩니다.
 
 ### 광장의 여섯 에피소드
@@ -38,7 +38,7 @@
 - 꽃집 발코니에서 물이 퍼지는 방향과 벌이 앉는 꽃을 살펴보세요.
 - 찻잔 모자가 비눗방울을 붑니다. 아이와 엄마에게 말을 걸면 각각 다르게 반응합니다.
 - 식빵 신사와 강아지가 간식을 고릅니다. 같은 접시도 열기와 김에 따라 반응이 달라집니다.
-- 시계탑은 종의 울림이 남아 있는 동안 별이 빛납니다.
+- 시계탑은 종의 울림이 남아 있는 동안 은은하게 빛납니다.
 - 고양이 사진에서 배경 조각을 누르면 광장의 해당 구역이 확대됩니다.
 - 객석에서는 소리를 낸 배우를 찾습니다. 소리를 꺼도 화면 위의 그림 조각이 단서가 됩니다.
 
@@ -79,7 +79,7 @@ godot --headless --export-release Linux build/Stages.x86_64
 - `rooms/stages.tscn`에서 시작합니다. `gallery.gd`가 방 선택을, `journey.gd`가 가방과 저장, 장면 전환을 맡습니다. `puzzle.gd`를 상속한 `coast.gd`, `theatre.gd`, `summer.gd`에서 각 방의 조작을 정의합니다.
 - `rooms/cinema.gd`가 옥상 영화관의 상호작용과 소품을, `cinema_tin.gd`와 `cinema_film.gd`가 회전판과 필름 퍼즐을 담당합니다. `rooftop_view.gd`는 원화에 맞춘 클릭 영역과 카메라를 함께 이동합니다. `summer_water.gdshader`는 수면 반사와 영사기 바퀴를, `roof_light.gdshader`는 해질 무렵의 조명과 영사기 빛을 처리합니다.
 - `cinema_pop.gd`는 수레의 온도를 처리합니다. `cinema_beacon.gd`, `cinema_coffee.gd`, `cinema_painter.gd`에서 되찾은 색을 `cinema_print.gdshader`가 옥상과 확대 화면에 똑같이 적용합니다. `cinema_dream.gd`는 분수에서 이은 별의 경로를 저장합니다.
-- `cinema_cut.gd`는 슬레이트와 상영 조건을, `cinema_hats.gd`는 모자와 연쇄 반응을 관리합니다. `cinema_night.gd`와 `cinema_optics.gd`는 밤의 광장과 다섯 그림 퍼즐을 연결합니다. `cinema_field.gd`와 `cinema_mixing.gd`는 현장 녹음과 편집, 시사회를 처리합니다.
+- `cinema_cut.gd`는 필름 릴 메뉴와 상영 조건을, `cinema_hats.gd`는 모자와 연쇄 반응을 관리합니다. `cinema_night.gd`와 `cinema_optics.gd`는 밤의 광장과 다섯 그림 퍼즐을 연결합니다. `cinema_field.gd`와 `cinema_mixing.gd`는 현장 녹음과 편집, 시사회를 처리합니다.
 - `cinema_street.gd`가 광장의 에피소드와 필름을 연결합니다. `cinema_comic.gd`는 두 장의 표정 모음에서 장면을 가져옵니다. `cinema_develop.gd`는 현상 도중에도 작은 흑백 마스크를 저장합니다.
 - 옥상 영화관의 전체 그림은 `G.png` 위에 `balcony_can.png`, `window_boy.png`, `moka.png`, `cups.png`, `toast.png`를 얹어 완성합니다. 다섯 레이어의 해상도는 배경의 두 배입니다. 배치 좌표는 `rooftop_view.gd`의 `PORTRAITS`에 있습니다.
 - 원화 `rooms/art/A.png`부터 `F.png`까지는 1672×941입니다. 그림과 클릭 영역을 하나의 1664×936 좌표계에 두고, `look()`으로 카메라와 `exposure.gdshader`의 조명을 함께 전환합니다. 가방과 확대 화면은 고정됩니다.
@@ -96,6 +96,7 @@ godot --headless --export-release Linux build/Stages.x86_64
 ~~~sh
 XDG_DATA_HOME="$PWD/build/stages-test" godot --headless --fixed-fps 60 --script res://tests/stages.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/cinema-test" godot --headless --fixed-fps 60 --script res://tests/cinema.gd -- --test-save
+XDG_DATA_HOME="$PWD/build/cues-cinema-test" godot --headless --fixed-fps 30 --script res://tests/cues.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/wishes-cinema-test" godot --headless --fixed-fps 30 --script res://tests/wishes.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/shorts-cinema-test" godot --headless --fixed-fps 20 --script res://tests/shorts.gd -- --test-save
 XDG_DATA_HOME="$PWD/build/night-test" godot --headless --fixed-fps 60 --script res://tests/play.gd -- --test-save

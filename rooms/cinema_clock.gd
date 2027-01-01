@@ -57,10 +57,9 @@ func detail():
 		var bell=_part(0,CHIMES[i],Vector2(294,350),Vector2(147,39),_strike.bind(i),"Bell"+str(i))
 		bells.append(bell)
 		swings.append(null)
-		var star=g.glyph(stage,"star",Rect2(STARS[i]-Vector2(25,25),Vector2(50,50)),Color("#fffac7"))
-		star.pivot_offset=Vector2(25,25)
-		star.visible=_done()
-		lights.append(star)
+		var light=_halo(STARS[i],53.)
+		light.visible=_done()
+		lights.append(light)
 	pendulum=_part(1,Vector2(832,472),Vector2(111,247),Vector2(55,16),_push,"Pendulum")
 	bird=_part(2,SILL,Vector2(123,139),Vector2(61,139),_wake,"SleepingBird")
 	singing=_part(3,PERCH,Vector2(222,238),Vector2(111,238),_wake,"Cuckoo")
@@ -77,9 +76,16 @@ func _breathe():
 	rest.tween_property(bird,"scale",Vector2(1.015,.965),1.15)
 	rest.tween_property(bird,"scale",Vector2.ONE,1.15)
 
+func _halo(at:Vector2,d:float):
+	var light=g.add_view(stage,ColorRect.new(),Rect2(at-Vector2.ONE*d*.5,Vector2.ONE*d))
+	light.pivot_offset=light.size*.5
+	light.material=ShaderMaterial.new()
+	light.material.shader=preload("res://rooms/dream_glow.gdshader")
+	light.material.set_shader_parameter("hue",Color("#ffe495"))
+	return light
+
 func _flash(at:Vector2):
-	var glint=g.glyph(stage,"star",Rect2(at-Vector2(31,31),Vector2(62,62)),Color("#fffad2"))
-	glint.pivot_offset=Vector2(31,31)
+	var glint=_halo(at,78.)
 	var flash=glint.create_tween().set_parallel()
 	flash.tween_property(glint,"scale",Vector2.ONE*1.75,.47)
 	flash.tween_property(glint,"modulate:a",0.,.47)
@@ -100,7 +106,7 @@ func _strike(i:int):
 	swing.tween_property(bell,"rotation",0.,RESONANCE/13.)
 	swing.tween_callback(_silence.bind(i))
 	# A spark from the clapper lands on its matching gold inlay.
-	var note=g.glyph(stage,"star",Rect2(CHIMES[i]+Vector2(-21,260),Vector2(42,42)),Color("#fff59d"))
+	var note=_halo(CHIMES[i]+Vector2(0,281),42.)
 	var flight=note.create_tween().set_trans(Tween.TRANS_SINE)
 	flight.tween_property(note,"position",STARS[i]-Vector2(21,21),.34)
 	flight.tween_callback(note.queue_free)

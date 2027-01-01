@@ -21,14 +21,21 @@ const LABELS=[
 const PICTURES=[
 	["bulb","signal","coffee","palette","spotlight"],
 	["bone","lost","net","blower","chair"],
-	["moth","moon","lenses","owl","palette"]]
+	["moth","mirror","owl","town","painting"]]
+# A task names the action, without giving away which object is the answer.
+const ACTIONS=[
+	["부품 찾기","신호 보내기","반씩 나누기","색 섞기","모두 밝히기"],
+	["간식 고르기","강아지와 놀기","모자 건지기","모자 말리기","좌석 찾기"],
+	["소품 겹치기","다른 점 찾기","색으로 찾기","멀리서 보기","안으로 들어가기"],
+	["소리 찾기","소리 찾기","소리 찾기","소리 찾기","소리 찾기"]]
+const THUMBNAILS={"owl":"rooftop_owl","mirror":"optic_pool","town":"optic_city","painting":"optic_nest"}
 const TABS=["영사실","모자 소동","밤의 풍경","효과음"]
 const MARKS=["film","hat","lenses","deck"]
 const INK=Color("#201c2a")
 const PAPER=Color("#fff2d0")
 const GOLD=Color("#ffd15d")
 const VERMILION=Color("#b63621")
-const GREEN=Color("#12604e")
+const FINISHED=Color("#b4cabe")
 const CUTS={
 	"lost": Rect2(5,22,407,338),"net": Rect2(26,437,375,349),
 	"blower":Rect2(894,425,307,382),"recorder":Rect2(9,845,396,380)}
@@ -50,6 +57,11 @@ func _init(game):
 	night=Night.new(g,self)
 
 func icon(parent,id:String,r:Rect2):
+	if id=="slate": id="film"
+	if id in THUMBNAILS:
+		var img=g._photo(parent,THUMBNAILS[id],r)
+		img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		return img
 	if id in Field.TOOLS: return field.icon(parent,id,r)
 	if id in Night.CUTS: return night.icon(parent,id,r)
 	if id in CUTS:
@@ -93,10 +105,7 @@ func install():
 	if field.armed:
 		field.mark()
 		return
-	var launch=badge(g.page,Vector2(1581,76),"slate",board.bind(-1),"CallSheet",95.,missing()==-1)
-	if not ok("mixed"):
-		var dot=g.slab(launch,Rect2(65,62,44,44),VERMILION,PAPER,22)
-		g.txt(dot,str(count(0)+count(1)+count(2)+count(3)),Rect2(0,-1,44,44),23,PAPER,true)
+	badge(g.page,Vector2(1581,76),"film",board.bind(-1),"CallSheet",91.,missing()==-1)
 	if ok("seat"):
 		badge(g.page,Vector2(1581,199),"mic",field.arm,"RecordTown",82.,count(3)<5)
 
@@ -136,6 +145,32 @@ func _select(i:int):
 	g.fx("click")
 	g.refresh()
 
+func _first_needed(id:String)->String:
+	var first=_requires(id)
+	while first:
+		var before=_requires(first)
+		if not before: break
+		first=before
+	return first
+
+func _label(id:String)->String:
+	for i in REELS.size():
+		if id in REELS[i]: return LABELS[i][REELS[i].find(id)]
+	return ""
+
+func _subtitle(id:String,i:int,lock:String)->String:
+	if ok(id): return "다시 보기" if tab!=3 else "다시 녹음"
+	if lock:
+		if id in REELS[3]: return "녹음기 필요"
+		return _label(lock)+" 먼저"
+	if id=="running":
+		if g.state.get("lit") and g.state.get("wound"): return "영사기 돌리기"
+		if g.state.get("lit"): return "손잡이 찾기"
+		if g.state.get("wound"): return "전구 찾기"
+	if id=="coffee" and g.state.has("measures"): return "이어서 나누기"
+	if id=="painter" and g.state.get("painter_marks"): return "이어서 칠하기"
+	return ACTIONS[tab][i]
+
 func _panel():
 	var page=g.slab(g.canvas,Rect2(140,52,1384,832),INK,Color("#b9915c"),26,10)
 	page.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -155,27 +190,36 @@ func _panel():
 	for i in 5:
 		var tag=row[i]
 		var done=ok(tag)
-		var locked=_requires(tag)
-		var hit=g.hotspot(g.canvas,Rect2(206+254*i,320,236,271),_goto.bind(tag),"Task_"+tag,"inspect")
-		var card=g.slab(hit,Rect2(Vector2.ZERO,hit.size),PAPER,INK,12,6)
+		var lock=_first_needed(tag)
+		var hit=g.hotspot(g.canvas,Rect2(206+254*i,302,236,310),_goto.bind(tag),"Task_"+tag,"inspect")
+		var tone=FINISHED if done else (Color("#494149") if lock else PAPER)
+		var card=g.slab(hit,Rect2(Vector2.ZERO,hit.size),tone,INK,13,4 if done or lock else 7)
+		var foreground=Color("#ece0c9") if lock else INK
+		var picture_box=Rect2(13,20,210,146)
+		var figure
 		if tab==3:
-			var img=g.picture(card,mixing.shot([3,0,2,1,4][i]),Rect2(9,32,218,143))
-			img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			figure=g.picture(card,mixing.shot(mixing.ORDER.find(tag)),picture_box)
+			figure.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			figure.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		else:
-			icon(card,PICTURES[tab][i],Rect2(28,25,180,142))
-		g.slab(card,Rect2(23,187,190,2),Color("#d9bb86"))
-		g.txt(card,LABELS[tab][i],Rect2(2,195,232,61),29,INK,true)
-		if done or locked:
-			if locked and not done: card.modulate=Color(.68,.66,.69)
-			var seal=g.slab(hit,Rect2(181,-14,61,61),GREEN if done else VERMILION,PAPER,31,4)
-			g.glyph(seal,"check" if done else "lock",Rect2(12,12,37,37))
+			icon(card,PICTURES[tab][i],picture_box)
+			figure=card.get_child(-1)
+		if lock: figure.modulate=Color(.71,.67,.67,.68)
+		elif done: figure.modulate=Color(.82,.90,.90,.87)
+		g.txt(card,LABELS[tab][i],Rect2(2,169,232,60),30,foreground,true)
+		g.slab(card,Rect2(22,232,192,2),Color(foreground,.18))
+		var accent=Color("#bfafaa") if lock else (Color("#2d514b") if done else VERMILION)
+		g.txt(card,_subtitle(tag,i,lock),Rect2(0,236,236,64),25,accent,true)
 		g._accent(hit,card)
 	var enabled=missing()==-1
 	var bar=g.hotspot(g.canvas,Rect2(542,657,580,119),_play,"Premiere")
 	var bg=g.slab(bar,Rect2(Vector2.ZERO,bar.size),VERMILION if enabled else Color("#453b42"),GOLD,58,4)
 	icon(bg,"slate",Rect2(41,21,82,76))
 	g.txt(bg,"다시 상영" if ok("mixed") else "효과음 편집실",Rect2(125,15,324,89),36,PAPER,true)
-	g.glyph(bg,"arrow" if enabled else "lock",Rect2(472,29,59,59))
+	if enabled: g.glyph(bg,"arrow",Rect2(472,29,59,59))
+	else:
+		var n=count(0)+count(1)+count(2)+count(3)
+		g.txt(bg,str(n)+" / 20",Rect2(428,27,124,65),26,GOLD,true)
 	g._accent(bar,bg)
 	if tab==3 and ok("seat"):
 		badge(g.canvas,Vector2(1339,716),"mic",field.arm,"RecordTown",102.,true)
@@ -195,16 +239,12 @@ func _requires(id:String)->String:
 	return ""
 
 func _goto(id:String):
-	var lock=_requires(id)
+	var lock=_first_needed(id)
 	if lock:
 		g.fx("knock")
 		var next=0 if lock in REELS[0] else 1
 		_select(next)
-		var needed=g.canvas.get_node("Task_"+(_requires(lock) if _requires(lock) else lock))
-		g.appear(needed,34,.39)
-		var task=REELS[next].find(lock)
-		if next==1 and _requires(lock): task=REELS[1].find(_requires(lock))
-		g.puzzle.notice(LABELS[next][task]+"부터","lock",1.1)
+		g.appear(g.canvas.get_node("Task_"+lock),28,.39)
 		return
 	g.fx("click")
 	if id=="running":
@@ -218,7 +258,10 @@ func _play():
 	if i==-1: g.open("mixing")
 	else:
 		_select(i)
-		g.puzzle.notice(TABS[i]+"  "+str(count(i))+" / 5","lock",1.)
+		for tag in REELS[i]:
+			if not ok(tag) and not _requires(tag):
+				g.appear(g.canvas.get_node("Task_"+tag),28,.39)
+				break
 
 func show(id:String)->bool:
 	if id=="production":
@@ -252,7 +295,7 @@ func mixed():
 	g.puzzle.view.reset()
 	g.win()
 	g.fx("applause",-6)
-	g.puzzle.notice("상영이 끝났습니다","check",4.35)
+	g.puzzle.notice("상영이 끝났습니다","photo",4.35)
 
 func drop(parent,at:Vector2):
 	var pane=g.box(parent,Rect2(at,Vector2(16,24)))

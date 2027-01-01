@@ -15,6 +15,7 @@ var source:=-1
 var amounts:Array
 var indicators:Array
 var liquid:ShaderMaterial
+var prompt:Label
 
 func _init(game):
 	g=game
@@ -55,7 +56,11 @@ func _table():
 		var label=g.slab(g.canvas,Rect2(x-95,793,190,77),DARK,g.CREAM,35)
 		var count=g.txt(label,str(amounts[i])+" / "+str(CAP[i]),Rect2(0,-3,190,77),43,g.CREAM,true)
 		indicators.append(count)
-		g.hotspot(g.canvas,Rect2(x-195,level-68,455,926-level),_select.bind(i),"Jug"+str(i))
+		var jug=g.hotspot(g.canvas,Rect2(x-195,level-68,455,946-level),_select.bind(i),"Jug"+str(i))
+		g._accent(jug,label)
+	prompt=g.txt(g.canvas,"",Rect2(536,949,600,96),43,g.CREAM,true)
+	prompt.mouse_filter=Control.MOUSE_FILTER_STOP
+	_choices()
 	# A picture order slip above the pitchers, with each guest's share.
 	g.slab(g.canvas,Rect2(624,86,579,165),Color("#fff5d9"),DARK,18,5)
 	for i in 2:
@@ -66,6 +71,25 @@ func _table():
 		g.txt(g.canvas,"4",Rect2(x+160,102,72,116),68,RED,true)
 		g.glyph(g.canvas,"cup",Rect2(x+182,197,35,35),DARK)
 	g.coin(g.canvas,"restart",1540,141,_reset,100)
+
+func _choices():
+	prompt.text="따를 주전자" if source<0 else "받을 주전자"
+	for i in 3:
+		var selected=i==source
+		var available=amounts[i]>0 if source<0 else amounts[i]<CAP[i]
+		var label=indicators[i].get_parent()
+		var style=label.get_theme_stylebox("panel")
+		style.bg_color=Color("#ffcd68") if selected else DARK
+		style.border_color=g.CREAM if selected or available else Color("#b69b84")
+		indicators[i].add_theme_color_override("font_color",DARK if selected else g.CREAM)
+		label.self_modulate.a=1. if selected or available else .6
+		indicators[i].text=str(amounts[i])+" / "+str(CAP[i])
+
+func _reject(i:int):
+	g.fx("knock")
+	var label=indicators[i]
+	var t=label.create_tween()
+	for dx in [-8.,8.,0.]: t.tween_property(label,"position:x",dx,.08)
 
 func _levels():
 	return Vector3(amounts[0]/8.,amounts[1]/5.,amounts[2]/3.)
@@ -85,13 +109,17 @@ func _reset():
 func _select(i:int):
 	if g.busy: return
 	if source<0 or source==i:
-		source=i if source<0 and amounts[i] else -1
+		if amounts[i]==0:
+			_reject(i)
+			return
+		source=i if source<0 else -1
 		liquid.set_shader_parameter("chosen",source)
-		g.fx("click" if source>=0 else "knock")
+		_choices()
+		g.fx("click")
 		return
 	var qty=mini(amounts[source],CAP[i]-amounts[i])
 	if qty==0:
-		g.fx("knock")
+		_reject(i)
 		return
 	g.busy=true
 	g.fx("cup")
@@ -102,8 +130,7 @@ func _select(i:int):
 	var t=g.canvas.create_tween().set_trans(Tween.TRANS_SINE)
 	t.tween_property(liquid,"shader_parameter/levels",_levels(),.23+.039*qty)
 	await t.finished
-	for n in 3:
-		indicators[n].text=str(amounts[n])+" / "+str(CAP[n])
+	_choices()
 	g.state.measures=amounts.duplicate()
 	if amounts==GOAL:
 		await g.get_tree().create_timer(.38).timeout

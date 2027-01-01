@@ -105,6 +105,9 @@ func _needs(control:Control) -> Array:
 		if id.begins_with("Mic_"): return ["cue_"+id.trim_prefix("Mic_")]
 		return []
 	if not g.detail:
+		if id in cut.REELS[2] and not cut.ok(id):
+			var cue={"shadow":"moth","reflection":"mirror","glass":"lenses","illusion":"town","miniature":"painting"}
+			return ["cue_"+cue[id]]
 		if id=="screen" and g.phase=="play" and cut.ok("lamps"):
 			var next=cut.missing()
 			return ["cue_slate"] if next<0 else ["cue_"+cut.MARKS[next]]
@@ -177,7 +180,6 @@ func _needs(control:Control) -> Array:
 			return ["bell"] if bells[0].visible or bells[1].visible else ["bell","bell"]
 	if id.begins_with("StillLife"):
 		if not (s.get("painter_marks",0) & (1<<int(id[-1]))): return ["swatch"+id[-1]]
-	if id.begins_with("Jug"): return ["coffee"]
 	if id.begins_with("Sailor"): return ["spotlight"]
 	if id.begins_with("Cover") and not s.get("toast_open"):
 		return ["bone"] if s.get("toast_sniff") else ["nose"]

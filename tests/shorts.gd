@@ -76,6 +76,8 @@ func bell():
 func kittens():
 	await tap(832,556,1.)
 	check("kittens")
+	for i in 3:
+		f.require(g.canvas.has_node("Clue"+str(i)), "G • working landmark "+str(i))
 	await tap(832,264,1.46)
 	await tap(1588,74,.56)
 	await tap(278,132,1.71)

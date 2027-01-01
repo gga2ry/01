@@ -56,7 +56,7 @@ func play(revisit:=Callable()):
 		f.require(g.puzzle.cut.tab==2,"G • resume at the remaining optical puzzles")
 	var ids=["shadow","reflection","glass","illusion","miniature"]
 	var labels=["그림자 극장","물에 비친 밤","색유리","얼굴 찾기","그림 속 그림"]
-	var stars=[[191,553],[455,837],[1435,551],[1054,548],[1230,731]]
+	var subjects=[[197,546],[453,799],[1382,510],[1128,537],[1209,720]]
 	var moves=[
 		[[382,783],[682,783],[982,783],[1282,783]],
 		[[992,534],[352,534],[1312,534]],
@@ -66,13 +66,13 @@ func play(revisit:=Callable()):
 	for i in 5:
 		cue(labels[i])
 		expect("production")
-		await clicks([[1588,74],stars[i]])
+		await clicks([[1588,74],subjects[i]])
 		expect(ids[i])
 		await f.shot("G-13-"+ids[i])
 		if i==1 and revisit.is_valid():
 			await clicks([moves[i][0],[1588,74]])
 			await revisit.call()
-			await clicks([stars[i]])
+			await clicks([subjects[i]])
 			f.require(g.puzzle.cut.optics.step>0,"G • first reflection was saved")
 			await clicks(moves[i].slice(1))
 		else: await clicks(moves[i])
@@ -80,7 +80,7 @@ func play(revisit:=Callable()):
 	cue("거리에서 효과음 만들기")
 	await clicks([[1294,196],[324,464]])
 	var sounds=["rain","hooves","thunder","wind","fire","gull","woof","sneeze"]
-	var pins=[[314,319],[276,656],[428,548],[632,595],[1488,184],[157,41],[961,814],[1325,323]]
+	var sources=[[388,375],[302,729],[421,629],[654,673],[1465,306],[98,41],[933,869],[1343,300]]
 	var takes=[
 		[[1200,680],[790,478]],
 		[[812,588],[1265,588],[812,588],[1265,588]],
@@ -91,7 +91,7 @@ func play(revisit:=Callable()):
 	for i in (8 if alternate else 5):
 		if i==5: cue("갈매기와 강아지, 재채기")
 		expect("")
-		await clicks([pins[i]])
+		await clicks([sources[i]])
 		expect("field")
 		f.require(g.puzzle.cut.field.source==sounds[i],"G • record "+sounds[i])
 		await f.shot("G-14-"+sounds[i])

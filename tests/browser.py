@@ -208,29 +208,29 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         tap(1005,600,950)
         tap(832,465,1050)
 
-        # Return from the slate to the map and enter each glowing night scene.
+        # Return from the slate to the map and enter each illustrated night scene.
         def night_scene(x,y):
             tap(1588,74)
             tap(x,y,850)
 
-        night_scene(191,553)
+        night_scene(197,546)
         for x in (382,682,982,1282):
             tap(x,783,2450 if x==1282 else 650)
-        night_scene(455,837)
+        night_scene(453,799)
         for x in (992,352,1312):
             tap(x,534,2100 if x==1312 else 950)
-        night_scene(1435,551)
+        night_scene(1382,510)
         for lens,x,y in ((620,536,283),(832,1083,370),(1044,810,571)):
             tap(lens,790)
             tap(x,y,2150 if lens==1044 else 950)
-        night_scene(1054,548)
+        night_scene(1128,537)
         for _ in range(3):
             tap(832,790,1050)
         shot("cinema-06g-skyline")
         tap(832,145,950)
         tap(632,343,950)
         tap(625,521,2150)
-        night_scene(1230,731)
+        night_scene(1209,720)
         for x,y in ((1064,616),(1100,417),(1241,143)):
             tap(x,y,1050)
         tap(675,378,1550)
@@ -238,20 +238,20 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
         # Record all five sounds on location, then splice the takes in film order.
         tap(1294,196)
         task(0)
-        tap(314,319)
+        tap(388,375)
         tap(1200,680,850)
         tap(790,478,3300)
-        tap(276,656)
+        tap(302,729)
         for x in (812,1265,812):
             tap(x,588,700)
         tap(1265,588,2250)
-        tap(428,548)
+        tap(421,629)
         for ms in (750,750,2600):
             tap(1055,458,ms)
-        tap(632,595)
+        tap(654,673)
         tap(780,620,1300)
         tap(1180,555,2900)
-        tap(1488,184)
+        tap(1465,306)
         tap(745,735,1050)
         tap(1100,585,2900)
         tap(1581,76)
@@ -284,14 +284,15 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Page) as server, sync_playwright() as
             img=Image.open(opt.output/("cinema-"+name+".png")).convert("RGB")
             return ImageStat.Stat(img.crop((*point(x-r,y-r),*point(x+r,y+r)))).mean
 
-        for x in (601,946,1291):
-            r,g,b=color("02-coupon",x,526)
-            assert r>g*1.5 and r>b*1.5, ("Missing stamp",x)
+        # Artwork itself fills with ink rather than a badge on the margin.
+        for x,y in ((483,478),(772,412),(1169,437)):
+            r,g,b=color("02-coupon",x,y,10)
+            assert r>b+50, ("Portrait still monochrome",x,y)
         r,g,b=color("05-night",305,68)
         assert b>r+40 and g<150, "Night projection did not start"
         r,g,b=color("06h-recordings",575,716)
         assert r>g+75 and r>b+75, "All four reels must unlock the mixing desk"
-        assert min(color("07-screening",162,53))>175, "Missing completion check"
+        assert min(color("07-screening",151,67,3))>175, "Missing gallery shortcut"
         r,g,b=color("08-encore",1280,98)
         assert r>215 and g>175, "Missing moon on the bonus postcard"
         assert requests == [url], requests

@@ -9,6 +9,7 @@ var g
 var glass:ShaderMaterial
 var playback:Tween
 var readout:Control
+var trace:Control
 var echo:Array
 
 func _init(game):
@@ -24,6 +25,7 @@ func detail():
 	var focused=g.state.get("single_eye",false)
 	if not focused:
 		glass.set_shader_parameter("ghost",1.)
+		g.txt(g.canvas,"가릴 눈",Rect2(659,777,346,100),36,g.CREAM,true).mouse_filter=Control.MOUSE_FILTER_STOP
 		for i in 2:
 			var x=536+i*592
 			g.coin(g.canvas,"eye",x,829,_cover.bind(i),108)
@@ -40,6 +42,8 @@ func detail():
 		var button=g.hotspot(g.canvas,Rect2(465+617*i,776,118,103),_answer.bind(i),"Reply"+str(i))
 		var key=g.slab(button,Rect2(0,0,118,103),g.CREAM,GOLD,23,4)
 		_mark(key,59,i,g.INK)
+		g.hotspot(button,Rect2(0,103,118,51),_answer.bind(i),"ReplyLabel"+str(i))
+		g.txt(button,"길게" if i else "짧게",Rect2(-20,104,158,50),29,g.CREAM,true)
 		g._accent(button,key)
 	_replay()
 
@@ -63,7 +67,9 @@ func _draw_pulses():
 	for i in SIGNAL.size():
 		var x=54+82*i
 		if i<echo.size(): _mark(readout,x,echo[i],GOLD)
-		else: g.slab(readout,Rect2(x-29,66,58,4),Color("#837868"),g.INVISIBLE,2)
+		else:
+			var next=i==echo.size()
+			g.slab(readout,Rect2(x-29,66,58,6 if next else 4),g.CREAM if next else Color("#837868"),g.INVISIBLE,2)
 
 func _stop():
 	if playback and playback.is_valid(): playback.kill()
@@ -74,16 +80,28 @@ func _replay():
 	_stop()
 	echo.clear()
 	_draw_pulses()
+	# The meter measures a single transmission as it happens. Never leave
+	# the answer on screen once the player starts tapping their reply.
+	trace=g.slab(readout,Rect2(23,39,8,21),Color("#ffffff"),g.INVISIBLE,11)
+	trace.modulate.a=0.
 	playback=readout.create_tween()
 	playback.tween_interval(.18)
-	for bit in SIGNAL:
+	for i in SIGNAL.size():
+		var bit=SIGNAL[i]
 		playback.tween_callback(g.fx.bind("click",-11))
+		playback.tween_callback(_pulse.bind(i))
 		playback.tween_property(glass,"shader_parameter/flash",1.,.045)
-		playback.tween_interval(.72 if bit else .17)
+		playback.tween_property(trace,"size:x",62. if bit else 23.,.72 if bit else .17).from(8.)
 		playback.tween_property(glass,"shader_parameter/flash",0.,.075)
+		playback.parallel().tween_property(trace,"modulate:a",0.,.075).from(1.)
 		playback.tween_interval(.27)
 	playback.tween_interval(2.3)
 	playback.set_loops()
+
+func _pulse(i:int):
+	trace.position.x=23+82*i
+	trace.size.x=8.
+	trace.modulate.a=1.
 
 func _answer(bit:int):
 	if g.busy: return

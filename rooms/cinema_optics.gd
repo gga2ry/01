@@ -14,7 +14,7 @@ const REGIONS := [
 	Rect2(119,812,218,398),Rect2(506,817,229,394),Rect2(840,821,364,385)]
 const RACK := [6,0,4,3,5,1,8,2,7]
 const LAYERS := [1,0,2,3,4,5,6,7,8]
-const PORTRAIT := [0,1,2,3]
+const PORTRAIT := [1,0,2,3]
 const BANK := [[6,0,8,5],[7,8,5,1],[5,4,6,0]]
 const FALSE_IMAGE := [2,0,3]
 const SUBSTITUTES := [7,1,3]
@@ -35,6 +35,9 @@ var rows:Array
 var lamp:int
 var portraits:ShaderMaterial
 var frame:Control
+var hint:Control
+var face_bits:int
+var detail_chip:Control
 
 func _init(game):
 	g=game
@@ -77,16 +80,43 @@ func _hit(r:Rect2,callback:Callable,label:String,kind:="action"):
 	button.item_target=false
 	return button
 
-func _feedback(at:Vector2,correct:bool):
-	var token=_pad(at,31,GOLD if correct else Color("#b94c42"))
-	g.glyph(token,"check" if correct else "close",Rect2(13,13,36,36),INK if correct else CREAM)
-	token.pivot_offset=token.size*.5
-	token.scale=Vector2.ONE*.5
-	var t=token.create_tween()
-	t.tween_property(token,"scale",Vector2.ONE,.17).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(token,"modulate:a",0.,.26).set_delay(.23)
+# Only a missed tap produces text. The clue sits in the dark margin,
+# never over the artwork or at the location of the missing object.
+func _clear_hint():
+	if is_instance_valid(hint):
+		hint.hide()
+		hint.queue_free()
+		hint=null
+
+func _hint(words:String):
+	_clear_hint()
+	hint=g.txt(g.canvas,words,Rect2(180,874,1304,60),30,CREAM,true)
+	hint.add_theme_color_override("font_outline_color",INK)
+	hint.add_theme_constant_override("outline_size",7)
+	var fade=hint.create_tween()
+	hint.modulate.a=0.
+	fade.tween_property(hint,"modulate:a",1.,.14)
+	fade.tween_property(hint,"modulate:a",0.,.34).set_delay(2.35)
+	fade.tween_callback(hint.queue_free)
+	g.fx("knock")
+
+func _bounce(item:Control,delay:=0.):
+	item.pivot_offset=item.size*.5
+	var t=item.create_tween().set_trans(Tween.TRANS_SINE)
+	t.tween_property(item,"scale",Vector2.ONE*1.13,.16).set_delay(delay)
+	t.tween_property(item,"scale",Vector2.ONE,.23)
+
+# A found object travels back to its matching picture on the tray.
+func _collect(n:int,at:Vector2,slot:Control):
+	_clear_hint()
+	var token=_sprite(stage,n,at,138.)
+	var center=stage.get_global_transform().affine_inverse() * slot.get_global_rect().get_center()
+	var t=token.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(token,"position",center-token.pivot_offset,.33)
+	t.parallel().tween_property(token,"scale",Vector2.ONE*.64,.33)
+	t.tween_property(token,"modulate:a",0.,.12)
 	t.tween_callback(token.queue_free)
-	g.fx("button" if correct else "knock")
+	g.fx("button")
 
 func _save():
 	g.state[key]=step
@@ -103,14 +133,9 @@ func _finish():
 	g.state.erase(key)
 	g.save()
 	g.fx("accept")
-	var star=_sprite(stage,7,Vector2(832,457),269)
-	star.scale=Vector2(.16,.16)
-	var t=star.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(star,"scale",Vector2.ONE,.35)
-	t.tween_property(star,"rotation",.15,.17)
-	t.tween_property(star,"rotation",-.13,.22)
-	t.tween_property(star,"rotation",0.,.18)
-	await t.finished
+	# Leave the result in view before returning to the slate.
+	_clear_hint()
+	await stage.create_tween().tween_interval(.64).finished
 	g.busy=false
 	g.puzzle.cut.solved(id)
 
@@ -128,6 +153,7 @@ func _shadow():
 	_card("optic_stage")
 	rows=[]
 	selected=[]
+	_hit(Rect2(342,140,986,520),_compare,"ComparePortrait","inspect")
 	for n in PORTRAIT: _face(stage,n,565,true)
 	g.glyph(stage,"arrow",Rect2(797,390,70,70),Color("#a75130"))
 	selected.resize(9)
@@ -143,19 +169,27 @@ func _shadow():
 	for i in RACK.size():
 		var n=RACK[i]
 		var at=Vector2(232+150*i,783)
-		var token=_pad(at,59,CREAM)
+		var token=_pad(at-Vector2(0,20 if selected[n].visible else 0),59,CREAM)
 		token.modulate=Color("#ffd362") if selected[n].visible else Color.WHITE
 		_sprite(token,n,Vector2(59,59),93)
-		var hit=_hit(Rect2(at-Vector2(68,63),Vector2(136,126)),_cast.bind(n,i),"Prop"+str(n))
+		var hit=_hit(Rect2(at-Vector2(68,83),Vector2(136,146)),_cast.bind(n,i),"Prop"+str(n))
 		g._accent(hit,token.get_child(0))
 		rows.append(token)
+
+func _compare():
+	if g.busy: return
+	_hint("그림자와 같은 모양을 겹쳐 보자")
+	for i in rows.size():
+		if not selected[RACK[i]].visible: _bounce(rows[i],i*.045)
 
 func _cast(n:int,i:int):
 	if g.busy: return
 	g.busy=true
 	step^=1<<n
 	if step!=15: _save()
+	_clear_hint()
 	var on=bool(step&(1<<n))
+	rows[i].position.y=704. if on else 724.
 	rows[i].modulate=Color("#ffd362") if on else Color.WHITE
 	var art=selected[n]
 	g.fx("paper")
@@ -167,52 +201,80 @@ func _cast(n:int,i:int):
 	art.visible=on
 	if step==15:
 		for cell in PORTRAIT:
-			var projected=_face(stage,cell,565,false)
-			projected.modulate.a=0.
-			projected.create_tween().tween_property(projected,"modulate:a",1.,.48)
+			var ink=_face(stage,cell,565,false)
+			ink.modulate.a=0.
+			ink.create_tween().tween_property(ink,"modulate:a",1.,.48)
 		await g.get_tree().create_timer(.54).timeout
 		_finish()
+	elif on and (step&15)==15:
+		g.busy=false
+		_hint("다시 누르면 소품이 빠져")
 	else:
 		g.busy=false
 
 # A change in the water is the clue. The row above the water is the
 # reference, and either half of a matching pair accepts the tap.
+func _reflection(n:int,i:int):
+	var mirror=_sprite(stage,n,Vector2(352+320*i,483),226)
+	mirror.flip_v=true
+	mirror.scale=Vector2(1.,.85)
+	var region=REGIONS[n]
+	var shader=ShaderMaterial.new()
+	shader.shader=WATER
+	shader.set_shader_parameter("phase",1.3*i)
+	shader.set_shader_parameter("region",Vector4(region.position.x,region.position.y,region.size.x,region.size.y)/props.get_width())
+	mirror.material=shader
+	return mirror
+
 func _pool():
 	_card("optic_pool")
 	rows=[]
 	for i in 4:
 		var x=352+320*i
 		var n=BANK[step][i]
-		var obj=_sprite(stage,n,Vector2(x,0),187)
-		obj.position.y=316-obj.size.y
+		var obj=_sprite(stage,n,Vector2(x,0),204)
+		obj.position.y=318-obj.size.y
 		var reflected=SUBSTITUTES[step] if i==FALSE_IMAGE[step] else n
-		var mirror=_sprite(stage,reflected,Vector2(x,489),265)
-		mirror.flip_v=true
-		mirror.scale=Vector2(1.,.85)
-		var region=REGIONS[reflected]
-		var shader=ShaderMaterial.new()
-		shader.shader=WATER
-		shader.set_shader_parameter("phase",1.3*i)
-		shader.set_shader_parameter("region",Vector4(region.position.x,region.position.y,region.size.x,region.size.y)/props.get_width())
-		mirror.material=shader
-		rows.append(mirror)
-		_hit(Rect2(x-153,122,306,525),_find.bind(i),"Water"+str(i),"inspect")
-	var hint=g.slab(stage,Rect2(620,697,424,109),INK,GOLD,49,4)
-	g.glyph(hint,"eye",Rect2(33,26,57,57))
+		var mirror=_reflection(reflected,i)
+		rows.append([obj,mirror])
+		var hit=_hit(Rect2(x-153,112,306,525),_find.bind(i),"Water"+str(i),"inspect")
+		hit.mouse_entered.connect(_pair.bind(obj,mirror,true))
+		hit.mouse_exited.connect(_pair.bind(obj,mirror,false))
+	var tray=g.slab(stage,Rect2(635,706,394,100),INK,GOLD,48,4)
+	g.glyph(tray,"eye",Rect2(27,23,54,54))
 	for j in 3:
-		var done=step>j
-		var point=g.slab(hint,Rect2(131+92*j,24,61,61),GOLD if done else INK,CREAM,31)
-		if done: g.glyph(point,"check",Rect2(12,12,37,37),INK)
+		var point=g.slab(tray,Rect2(104+93*j,15,70,70),CREAM if step>j else INK,CREAM,35)
+		if step>j: _sprite(point,BANK[j][FALSE_IMAGE[j]],Vector2(35,35),57)
+
+# The two halves lift together on hover. Taps also move the print, so
+# touch players see the comparison without relying on the desktop cursor.
+func _pair(obj:Control,mirror:Control,lit:bool):
+	if g.busy or not is_instance_valid(obj) or not obj.is_visible_in_tree(): return
+	var factor=1.09 if lit else 1.
+	obj.scale=Vector2.ONE*factor
+	mirror.scale=Vector2(1.,.85)*factor
 
 func _find(i:int):
 	if g.busy: return
 	g.busy=true
-	var mirror=rows[i]
+	var obj=rows[i][0]
+	var mirror=rows[i][1]
 	var good=i==FALSE_IMAGE[step]
-	_feedback(Vector2(352+320*i,527),good)
+	if good:
+		_clear_hint()
+		g.fx("button")
+	else: _hint("물 위와 아래가 다른 한 쌍은?")
+	obj.scale=Vector2.ONE*1.1
 	mirror.material.set_shader_parameter("splash",1.)
-	var t=mirror.create_tween()
+	var t=stage.create_tween().set_parallel()
+	t.tween_property(obj,"scale",Vector2.ONE,.32)
+	t.tween_property(mirror,"scale",Vector2(1.,.85),.32)
 	t.tween_property(mirror.material,"shader_parameter/splash",0.,.53)
+	if good:
+		var corrected=_reflection(BANK[step][i],i)
+		corrected.modulate.a=0.
+		t.tween_property(mirror,"modulate:a",0.,.20)
+		t.tween_property(corrected,"modulate:a",1.,.21).set_delay(.12)
 	await t.finished
 	if not good:
 		g.busy=false
@@ -253,20 +315,26 @@ func _glass():
 		var box=_pad(p,66)
 		var ready=step&(1<<i)
 		var lens=g.slab(box,Rect2(8,8,116,116),FILTERS[i],CREAM,58)
+		_sprite(lens,HIDDEN[i],Vector2(58,58),88)
+		box.pivot_offset=box.size*.5
 		if ready:
-			g.glyph(lens,"check",Rect2(25,25,66,66))
+			box.modulate=Color(.76,.74,.68,.56)
+			box.scale=Vector2.ONE*.81
 		else:
-			_sprite(lens,HIDDEN[i],Vector2(58,58),88)
-			_hit(box.get_rect(),_light.bind(i),"Separation"+str(i))
-		rows.append(lens)
+			var hit=_hit(Rect2(p-Vector2(73,109),Vector2(146,181)),_light.bind(i),"Separation"+str(i))
+			g._accent(hit,lens.get_child(0))
+		rows.append(box)
 
 func _light(i:int):
 	if g.busy: return
+	_clear_hint()
 	g.fx("lamp")
 	lamp=i
 	for j in 3:
-		rows[j].pivot_offset=rows[j].size*.5
-		rows[j].scale=Vector2.ONE*(1.12 if i==j else 1.)
+		if step&(1<<j): continue
+		rows[j].position.y=688. if i==j else 724.
+		rows[j].scale=Vector2.ONE*(1.14 if i==j else 1.)
+		rows[j].modulate=Color.WHITE if i==j else Color(.74,.74,.8,.8)
 	var target=Vector3.ZERO
 	target[i]=1.
 	var t=picture.create_tween().set_parallel()
@@ -279,18 +347,18 @@ func _scan():
 	if lamp>=0 and p.distance_to(GLINTS[lamp])<113.:
 		g.busy=true
 		step|=1<<lamp
-		_feedback(p,true)
+		_collect(HIDDEN[lamp],GLINTS[lamp],rows[lamp])
 		await g.get_tree().create_timer(.49).timeout
 		if step==7: _finish()
 		else: _advance()
 	elif lamp>=0:
-		g.fx("knock")
+		_hint("색유리에 그려진 물건은 어디에 있을까?")
 		picture.material.set_shader_parameter("pulse",.65)
 		picture.create_tween().tween_property(picture.material,"shader_parameter/pulse",0.,.51)
 	else:
-		for lens in rows:
-			g.appear(lens,11,.22)
-		g.fx("click")
+		for i in rows.size():
+			if not (step&(1<<i)): _bounce(rows[i].get_child(0),i*.09)
+		_hint("먼저 색유리 하나를 골라 보자")
 
 # Pull back from street level. The amber portrait prompts now refer to
 # rooflines, windows and hedges instead of the original three objects.
@@ -304,12 +372,18 @@ func _town():
 		var back=g.coin(stage,"inspect",832,790,_withdraw,115,true)
 		g.slab(back,Rect2(33,44,27,6),INK,g.INVISIBLE,3)
 	else:
-		var clues=[0,2,3]
-		for i in clues.size():
+		# Keep older saves where the player had to find the hat first.
+		face_bits=g.state.get("optic_features",(1<<(step-3))-1)
+		rows=[]
+		for i in 3:
 			var center=Vector2(682+150*i,790)
-			var pad=_pad(center,57,GOLD if i+3==step else CREAM)
-			if i+3<step: g.glyph(pad,"check",Rect2(22,22,70,70),INK)
-			else: _sprite(pad,clues[i],Vector2(57,57),98)
+			var pad=_pad(center,57,CREAM)
+			_sprite(pad,[0,2,3][i],Vector2(57,57),96)
+			pad.pivot_offset=pad.size*.5
+			if face_bits & (1<<i):
+				pad.modulate=Color(.76,.74,.68,.56)
+				pad.scale=Vector2.ONE*.81
+			rows.append(pad)
 
 func _postcard(amount:int) -> Rect2:
 	var level=mini(3,amount)
@@ -335,18 +409,25 @@ func _spot():
 		_withdraw()
 		return
 	var p=g.get_node("Pointer").tip_position
-	var success=false
-	match step:
-		3: success=Rect2(394,68,856,198).has_point(p)
-		4: success=minf(p.distance_to(Vector2(632,343)),p.distance_to(Vector2(1019,343)))<88.
-		5: success=Rect2(456,457,739,127).has_point(p)
-	_feedback(p,success)
-	if not success: return
+	var index=-1
+	if Rect2(394,68,856,198).has_point(p): index=0
+	elif minf(p.distance_to(Vector2(632,343)),p.distance_to(Vector2(1019,343)))<93.: index=1
+	elif Rect2(456,457,739,127).has_point(p): index=2
+	if index<0 or (face_bits&(1<<index)):
+		for i in rows.size():
+			if not (face_bits&(1<<i)): _bounce(rows[i],i*.09)
+		_hint("도시가 얼굴이라면?")
+		return
 	g.busy=true
-	step+=1
+	face_bits|=1<<index
+	_collect([0,2,3][index],p,rows[index])
 	await g.get_tree().create_timer(.44).timeout
-	if step==6: _finish()
-	else: _advance()
+	if face_bits==7:
+		g.state.erase("optic_features")
+		_finish()
+	else:
+		g.state.optic_features=face_bits
+		_advance()
 
 # The cheese hole looks into the mouse's studio. Its easel holds the
 # original painting, aligned exactly with the next camera move.
@@ -366,18 +447,20 @@ func _painting(index:int) -> Control:
 
 func _atelier():
 	frame=_painting(step)
-	var clue=_pad(Vector2(216,766),72)
-	var chip=g.box(clue,Rect2(14,14,116,116))
-	chip.clip_contents=true
-	if step==3:
-		g.glyph(chip,"star",Rect2(14,14,88,88),GOLD)
-	else:
-		var region=[Rect2(974,518,257,230),Rect2(831,398,360,360),Rect2(1241,0,232,203)][step]
-		var detail=AtlasTexture.new()
-		detail.atlas=g.texture("easel")
-		detail.region=region
-		detail.filter_clip=true
-		g.picture(chip,detail,Rect2(17,17,82,82))
+	# A small viewfinder shows the actual crop of the current painting.
+	# Even the brush tip comes from the original art, never an added marker.
+	var region=[Rect2(976,517,256,230),Rect2(812,131,805,642),
+		Rect2(1229,0,288,227),Rect2(546,320,143,148)][step]
+	var detail=AtlasTexture.new()
+	detail.atlas=g.texture("optic_nest" if step==3 else "easel")
+	detail.region=region
+	detail.filter_clip=true
+	detail_chip=g.slab(stage,Rect2(151,665,189,162),INK,CREAM,13,5)
+	var image=g.picture(detail_chip,detail,Rect2(9,9,171,144))
+	image.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var glass=g.slab(detail_chip,Rect2(142,113,64,64),INK,CREAM,32)
+	g.glyph(glass,"inspect",Rect2(11,11,42,42))
 	_hit(VIEW,_locate,"Within","inspect")
 
 func _locate():
@@ -385,16 +468,14 @@ func _locate():
 	var p=g.get_node("Pointer").tip_position
 	var areas=[Rect2(898,473,322,233),Rect2(744,210,738,415),Rect2(1175,66,276,164),Rect2(594,324,142,129)]
 	if not areas[step].has_point(p):
-		_feedback(p,false)
-		var spark=g.glyph(stage,"star",Rect2(PORTALS[step]-Vector2(20,20),Vector2(40,40)),GOLD)
-		var flash=spark.create_tween()
-		flash.tween_property(spark,"modulate:a",0.,.64)
-		flash.tween_callback(spark.queue_free)
+		_bounce(detail_chip)
+		_hint("작은 조각과 같은 곳을 찾아보자")
 		return
 	g.busy=true
 	if step==3:
 		_finish()
 		return
+	_clear_hint()
 	g.fx("shutter")
 	var point=PORTALS[step]
 	var next=_painting(step+1)

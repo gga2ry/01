@@ -10,15 +10,10 @@ func _init(target:Button):
 	var pitch=span/clampf(span*.25,40.,84.)
 	var cells=Vector2i((target.size/pitch).ceil())
 	var matte=Image.create(cells.x+2*PAD,cells.y+2*PAD,false,Image.FORMAT_R8)
-	var peak=Vector2.ZERO
-	var best=-INF
 	for y in cells.y:
 		for x in cells.x:
 			if target._has_point((Vector2(x,y)+Vector2(.5,.5))*pitch):
 				matte.set_pixel(x+PAD,y+PAD,Color.WHITE)
-				if x*.65-y>best:
-					best=x*.65-y
-					peak=Vector2(x+PAD,y+PAD)+Vector2(.5,.5)
 	matte.generate_mipmaps()
 	var light=Sprite2D.new()
 	light.texture=ImageTexture.create_from_image(matte)
@@ -28,7 +23,6 @@ func _init(target:Button):
 	light.scale=Vector2.ONE*pitch
 	material=ShaderMaterial.new()
 	material.shader=LIGHT
-	material.set_shader_parameter("peak",peak)
 	light.use_parent_material=true
 	add_child(light)
 

@@ -55,60 +55,70 @@ func detail():
 	else:
 		_controls()
 
+func _sample(i:int,r:Rect2):
+	var id=SOURCES[i]
+	var card=g.slab(g.canvas,r.grow(4),INKS[i],g.INVISIBLE,4)
+	var art=g.crop("easel" if i==2 else id,STILLS[i],r)
+	art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if not g.state.get(id,false):
+		var fades=ShaderMaterial.new()
+		fades.shader=PRINT
+		art.material=fades
+	var button=g.hotspot(g.canvas,r,g.open.bind(id),id,"inspect")
+	button.mouse_entered.connect(card.set_scale.bind(Vector2(1.04,1.07)))
+	button.mouse_exited.connect(card.set_scale.bind(Vector2.ONE))
+	card.pivot_offset=card.size*.5
+	g._accent(button,art)
+	return art
+
 func _sources():
-	# The three film samples double as shortcuts. Only the matching pigment
-	# comes back on the big screen, independently of the order of discovery.
+	# Unfinished frames stay monochrome. The same frames reappear on the
+	# film strip as each colour returns, without labels over the artwork.
 	var rail=g.slab(g.canvas,Rect2(387,733,890,185),Color("#12141c"),g.INVISIBLE,10,5)
 	rail.mouse_filter=Control.MOUSE_FILTER_STOP
+	g.txt(g.canvas,"색 되찾기",Rect2(169,775,211,94),34,g.CREAM,true).mouse_filter=Control.MOUSE_FILTER_STOP
 	for i in 3:
-		var x=410+i*289
-		var id=SOURCES[i]
-		var found=g.state.get(id,false)
-		var r=Rect2(x,750,267,150)
-		var card=g.slab(g.canvas,r.grow(4),INKS[i],g.INVISIBLE,4)
-		var art=g.crop("easel" if i==2 else id,STILLS[i],r)
-		art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		if not found:
-			var fades=ShaderMaterial.new()
-			fades.shader=PRINT
-			art.material=fades
-		var button=g.hotspot(g.canvas,r,g.open.bind(id),id,"inspect")
-		var seal=g.slab(button,Rect2(8,86,58,56),INKS[i],g.INK,28)
-		g.glyph(seal,"check" if found else "inspect",Rect2(10,9,38,38),g.INK)
-		button.mouse_entered.connect(card.set_scale.bind(Vector2(1.04,1.07)))
-		button.mouse_exited.connect(card.set_scale.bind(Vector2.ONE))
-		card.pivot_offset=card.size*.5
+		_sample(i,Rect2(410+i*289,750,267,150))
 
 func receipt(id:String):
-	var ink=INKS[SOURCES.find(id)]
-	var card=g.slab(g.page,Rect2(700,822,264,94),Color("#14151ef8"),ink,18,3)
-	g.glyph(card,"check",Rect2(17,25,44,44),ink)
+	g.slab(g.canvas,Rect2(519,816,452,111),Color("#14151ef8"),g.INVISIBLE,12,3).mouse_filter=Control.MOUSE_FILTER_STOP
 	for i in 3:
-		var dot=g.slab(card,Rect2(77+i*56,27,40,40),INKS[i] if _colors()[i]>0. else g.INVISIBLE,INKS[i],20)
+		var frame=_sample(i,Rect2(535+146*i,835,128,72))
 		if id==SOURCES[i]:
-			dot.pivot_offset=dot.size*.5
-			dot.scale=Vector2.ONE*1.85
-			dot.create_tween().tween_property(dot,"scale",Vector2.ONE,.33).set_trans(Tween.TRANS_BACK)
+			g.appear(frame,10,.28)
 	if g.state.get("running",false):
 		g.coin(g.page,"arrow",1030,870,g.open.bind("film"),84)
-	g.appear(card,20,.18)
 
 func _controls():
+	var lamps=[]
+	g.txt(g.canvas,"다섯 명 모두 밝히기",Rect2(491,868,682,60),32,g.CREAM,true).mouse_filter=Control.MOUSE_FILTER_STOP
 	for i in 5:
 		var x=SHOW.position.x+CAST[i]*SHOW.size.x/PAPER.x
 		var button=g.hotspot(g.canvas,Rect2(x-85,752,170,110),_switch.bind(i),"Footlight"+str(i))
 		var on=(_lights() & (1<<i))!=0
-		var housing=g.slab(button,Rect2(5,2,160,106),g.NAVY,Color("#d8af6d"),31,4)
-		g.glyph(housing,"lamp",Rect2(58,9,44,44),Color("#ffdb7d") if on else g.CREAM)
-		for j in range(maxi(0,i-1),mini(5,i+2)):
-			var lit=_lights() & (1<<j)
-			g.slab(housing,Rect2(67+37*(j-i),61,26,26),Color("#ffce68") if lit else g.INVISIBLE,g.CREAM,13)
-		g._accent(button,housing)
+		var housing=g.slab(button,Rect2(5,2,160,106),Color("#ffce68") if on else g.NAVY,Color("#d8af6d"),31,4)
+		g.glyph(housing,"lamp",Rect2(46,19,68,68),g.NAVY if on else g.CREAM)
+		housing.pivot_offset=housing.size*.5
+		lamps.append(housing)
 		# Touching an actor works too. The separation follows the gaps between bodies.
 		var left=SHOW.position.x if i==0 else x-(CAST[i]-CAST[i-1])*.5*SHOW.size.x/PAPER.x
 		var right=SHOW.end.x if i==4 else x+(CAST[i+1]-CAST[i])*.5*SHOW.size.x/PAPER.x
-		g.hotspot(g.canvas,Rect2(left,224,right-left,420),_switch.bind(i),"Sailor"+str(i))
+		var actor=g.hotspot(g.canvas,Rect2(left,224,right-left,420),_switch.bind(i),"Sailor"+str(i))
+		for target in [button,actor]:
+			target.mouse_entered.connect(_preview.bind(lamps,i))
+			target.mouse_exited.connect(_preview.bind(lamps,-1))
+			target.button_down.connect(_preview.bind(lamps,i))
 	g.coin(g.canvas,"restart",1524,804,_reset,80)
+
+func _preview(lamps:Array,center:int):
+	# Raise the entire linked group before release, preserving the current
+	# on/off colours. On touch the same preview is visible while holding.
+	for j in lamps.size():
+		var lamp=lamps[j]
+		if not is_instance_valid(lamp): continue
+		var affected=center>=0 and absi(j-center)<=1
+		lamp.position.y=-11 if affected else 2
+		lamp.modulate.a=1. if affected or center<0 else .56
 
 func _reset():
 	g.state.erase("footlights")

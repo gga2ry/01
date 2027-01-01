@@ -2,9 +2,8 @@ extends RefCounted
 ## Place the new night actors in original-plate coordinates. Each visit
 ## reuses the same lights and scenery, including after a saved game.
 const CUTS={
-	"owl":Rect2(41,5,351,412),"guest":Rect2(450,40,371,354),
-	"sleeping":Rect2(918,19,265,386),"moth":Rect2(1,441,430,352),
-	"moon":Rect2(445,430,368,365),"laundry":Rect2(846,443,394,350),
+	"moth":Rect2(1,441,430,352),
+	"moon":Rect2(445,430,368,365),
 	"chair":Rect2(78,850,310,394),"parasail":Rect2(441,806,367,444),
 	"tower":Rect2(881,797,321,451)}
 var g
@@ -32,34 +31,55 @@ func _actor(parent,id,box):
 	actor.name="Night_"+id
 	return actor
 
-func _clue(parent,at:Vector2,id:String):
-	var target=g.hotspot(parent,Rect2(at-Vector2.ONE*28,Vector2.ONE*56),g._act.bind(id),id,"inspect")
-	var stamp=g.slab(target,Rect2(6,6,44,44),Color("#19203aeb"),g.CREAM,22,3)
-	g.glyph(stamp,"check" if g.state.get(id,false) else "star",Rect2(8,8,28,28),Color("#ffdb71"))
-	g._accent(target,stamp)
+# Actors live in the same coordinate system as the printed plate.
+# The geraniums are a foreground excerpt of the same plate.
+# Both sit BELOW the twilight pass so the ink receives the window light.
+func dress():
+	var daylight=not g.state.get("running",false)
+	var stage=g.canvas
+	var waking=not daylight and g.puzzle.starting
+	var bird=g._photo(stage,"rooftop_nap" if daylight or waking else "rooftop_owl",Rect2(1357,478,67,67))
+	bird.name="WindowOwl"
+	bird.pivot_offset=Vector2(34,58)
+	if daylight or waking: bird.position.y+=5.
+	if daylight:
+		var rest=bird.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		rest.tween_property(bird,"position:y",485.,1.75)
+		rest.tween_property(bird,"position:y",483.,1.75)
+	elif waking:
+		var rise=bird.create_tween().set_trans(Tween.TRANS_SINE)
+		rise.tween_interval(.57)
+		rise.tween_callback(bird.set_texture.bind(g.texture("rooftop_owl")))
+		rise.tween_property(bird,"position:y",478.,.37)
+	g.cutout("G",[1346,546,1350,537,1354,536,1359,536,1358,533,
+		1360,529,1364,527,1367,528,1371,527,1375,528,1378,533,
+		1382,531,1387,532,1390,535,1394,539,1396,537,1401,537,
+		1405,539,1407,535,1410,535,1411,531,1414,529,1419,530,
+		1424,531,1429,536,1429,569,1346,569],Vector2.ZERO,Vector2.ZERO,1.).name="Geraniums"
+	if daylight: return
+	# A moon in the glass above the cat replaces the floating wall decal.
+	var moon=_actor(stage,"moon",Rect2(1110,521,34,34))
+	moon.modulate=Color("#744363f4")
+	if waking:
+		moon.modulate.a=0.
+		moon.create_tween().tween_property(moon,"modulate:a",.957,.68).set_delay(.53)
+
+func _target(id:String,contour:Array):
+	var b=g.shaped(g.canvas,contour,g._act.bind(id),id,"inspect")
+	b.mouse_entered.connect(_focus.bind(b,true))
+	b.mouse_exited.connect(_focus.bind(b,false))
+
+func _focus(b:Button,on:bool):
+	if on and (g.busy or g.overlay or g.detail or g.sel): return
+	b.highlight(on)
 
 func install():
+	if not g.state.get("running"): return
 	var stage=g.canvas
-	if not g.state.get("running"):
-		var owl=_actor(stage,"sleeping",Rect2(502,585,62,92))
-		var sleep=owl.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-		sleep.tween_property(owl,"scale:y",.97,1.33)
-		sleep.tween_property(owl,"scale:y",1.,1.33)
-		return
 	var troupe=g.box(stage,Rect2(0,0,1672,941))
 	if g.puzzle.starting:
 		troupe.modulate.a=0
 		troupe.create_tween().tween_property(troupe,"modulate:a",1.,.8).set_delay(.58)
-	# The folded wash still identifies the kitten's hiding place at night.
-	var window=_actor(troupe,"guest",Rect2(1348,-28,166,164))
-	_actor(troupe,"laundry",Rect2(1374,74,88,79))
-	g.spot("linen",Rect2(1376,104,90,51))
-	_actor(troupe,"owl",Rect2(1334,447,119,138))
-	var flicker=window.create_tween().set_loops()
-	flicker.tween_property(window,"modulate",Color(1.,.91,.79),.9)
-	flicker.tween_property(window,"modulate",Color.WHITE,1.1)
-	var moon=_actor(troupe,"moon",Rect2(1017,504,79,78))
-	moon.modulate=Color(1.,1.1,1.2,.81)
 	for i in 5:
 		var dir=Vector2.from_angle(TAU*i/5.-PI*.5)
 		var p=Vector2(198,549)+dir*Vector2(70,74)
@@ -70,11 +90,14 @@ func install():
 		flutter.tween_property(moth,"scale:x",.48,.26+.023*i)
 		flutter.tween_property(moth,"scale:x",1.,.28+.017*i)
 	if g.phase!="done" and not cut.get_ref().field.armed:
-		_clue(stage,Vector2(191,553),"shadow")
-		_clue(stage,Vector2(455,837),"reflection")
-		_clue(stage,Vector2(1435,551),"glass")
-		_clue(stage,Vector2(1054,548),"illusion")
-		_clue(stage,Vector2(1230,731),"miniature")
+		# Keep ordinary interactions on the other parts of the same objects.
+		_target("shadow",[159,523,197,487,233,524,219,583,180,584])
+		# Let the hat be fished out before the fish becomes a mirror puzzle.
+		if not g.state.get("chase") or g.state.get("fishhat"):
+			_target("reflection",[415,831,433,773,483,755,506,777,492,803,496,851,424,852])
+		_target("glass",[1346,489,1429,477,1443,554,1427,578,1347,586])
+		_target("illusion",[1099,517,1153,510,1153,566,1119,573,1102,601])
+		_target("miniature",[1187,682,1234,686,1243,766,1225,774,1176,763])
 	if g.state.get("mixed",false):
 		var paper=Polygon2D.new()
 		var still=g.puzzle.cut.mixing.shot(4)

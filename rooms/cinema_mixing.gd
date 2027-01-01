@@ -15,7 +15,7 @@ const VIEW := Rect2(656,120,498,275)
 const DECALS := [
 	Rect2(24,75,378,255),Rect2(413,89,402,251),Rect2(875,39,339,320),
 	Rect2(5,389,400,428),Rect2(420,385,404,435),Rect2(832,399,422,420),
-	Rect2(2,871,420,362),Rect2(429,831,382,399),Rect2(834,839,403,391)
+	Rect2(2,871,420,362)
 ]
 var g
 var motor:ShaderMaterial
@@ -77,7 +77,7 @@ func _decal(parent:Control,i:int,at:Vector2,span:float) -> Control:
 	sprite.pivot_offset=size*.5
 	return sprite
 
-func _layout():
+func _layout(review:=false):
 	if is_instance_valid(buttons):
 		buttons.hide()
 		buttons.queue_free()
@@ -91,38 +91,65 @@ func _layout():
 		var rect=Rect2(x-120,491,240,134)
 		var hit=g.hotspot(buttons,Rect2(x-122,482,244,174),_frame.bind(i),"FilmCue"+str(i))
 		var lit=cue==i
+		var bad=(marks & (1<<i))!=0 and track[i]!=ORDER[i]
 		var edge=SIGNAL if lit else (BRASS if picked else INK)
 		g.slab(buttons,rect.grow(5 if lit else 2),edge,g.INVISIBLE,4)
 		var art=g.picture(buttons,shot(i),rect)
 		art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art.self_modulate.a=.59 if cue>=0 and not lit else 1.
 		g._accent(hit,art)
-		var tile=g.slab(buttons,Rect2(x-46,579,92,70),SIGNAL if lit else MILK,INK,11,3)
+		if picked: hit.mouse_entered.connect(_preview.bind(i))
+		# The loose cue slips sit crooked after an unsuccessful screening.
+		# The recorded prop remains legible and can be replaced in place.
+		var tone=SIGNAL if lit else (Color("#ff9763") if bad else MILK)
+		var tile=g.slab(buttons,Rect2(x-46,579,92,70),tone,INK,11,3)
+		tile.pivot_offset=tile.size*.5
 		if track[i]:
 			g.puzzle.cut.icon(tile,track[i],Rect2(16,4,60,60))
-			if marks & (1<<i):
-				_decal(buttons,8 if track[i]==ORDER[i] else 7,Vector2(x+77,611),60.)
+			if bad and not lit:
+				tile.rotation=-.18
+				if review:
+					var shake=tile.create_tween().set_trans(Tween.TRANS_SINE)
+					for angle in [.12,-.28,-.18]:
+						shake.tween_property(tile,"rotation",angle,.12)
 		else:
-			g.glyph(tile,"mute",Rect2(22,12,48,48),INK)
+			var empty=g.glyph(tile,"sound",Rect2(22,12,48,48),INK)
+			empty.modulate.a=.45
+			if picked:
+				var guide=g.puzzle.cut.icon(tile,picked,Rect2(16,4,60,60))
+				guide.hide()
+				hit.mouse_entered.connect(guide.show)
+				hit.mouse_entered.connect(empty.hide)
+				hit.mouse_exited.connect(guide.hide)
+				hit.mouse_exited.connect(empty.show)
 	for i in BANK.size():
 		var x=244+168*i
 		var key=BANK[i]
 		var have=key in recorded
 		var selected=picked==key
 		var rect=Rect2(x-72,712,144,132)
-		var tile=g.slab(buttons,rect,SIGNAL if selected else MILK,INK,19,5)
+		var tone=SIGNAL if selected else MILK
+		var tile=g.slab(buttons,rect,tone,BRASS if cue>=0 and have else INK,17,5)
 		var icon=g.puzzle.cut.icon(tile,key,Rect2(14,8,116,116))
 		if not have:
 			g.hotspot(buttons,rect,g.puzzle.cut.field.arm.bind(key),"MissingTake"+str(i),"inspect")
 			icon.modulate.a=.28
-			g.glyph(tile,"lock",Rect2(93,83,43,43),INK)
+			g.puzzle.cut.icon(tile,"mic",Rect2(91,76,50,52))
 		else:
 			var hit=g.hotspot(buttons,rect,_sound.bind(key),"Take"+str(i))
 			g._accent(hit,tile)
 			if selected:
 				tile.position.y-=12
-			if key in track:
-				var seal=g.slab(tile,Rect2(98,91,43,43),INK,BRASS,22)
-				g.glyph(seal,"sound",Rect2(7,7,29,29),MILK)
+			elif key in track:
+				tile.self_modulate=Color("#cfba9f")
+				icon.modulate.a=.69
+			if cue>=0:
+				# Selecting the frame first invites a sound, in either input mode.
+				g.appear(tile,10,.23)
+
+func _preview(index:int):
+	if picked and not g.busy:
+		view.texture=shot(index)
 
 func _transport():
 	if reel and reel.is_valid(): reel.kill()
@@ -179,6 +206,11 @@ func _splice():
 
 func _play():
 	if g.busy: return
+	# If there is no soundtrack yet, bring the first silent cut to the
+	# monitor instead of making a first-time player watch nine blank seconds.
+	if track.count("")==track.size() and cue<0 and not picked:
+		_frame(0)
+		return
 	g.busy=true
 	audition.stop()
 	g.fx("projector")
@@ -212,28 +244,22 @@ func _play():
 	g.busy=false
 	cue=-1
 	picked=""
-	_layout()
+	_layout(true)
 	if premiere: g.puzzle.cut.mixed()
 	else: g.fx("accept" if track==ORDER else "knock")
 
 func _caption(frame:Control,i:int):
 	if track[i]==ORDER[i]: return
-	var box=g.slab(frame,Rect2(43,43,120,120),MILK,INK,54,4)
-	if track[i]:
-		g.puzzle.cut.icon(box,track[i],Rect2(15,15,90,90))
-	else:
-		g.glyph(box,"mute",Rect2(27,27,66,66),INK)
+	# A mismatched sound brings the comic audience onto the screen.
 	if not track[i]: return
 	var id={"woof":6,"gull":5}.get(track[i],3+i%2)
 	var heckler=_decal(frame,id,Vector2(1248,686),231.)
-	var mark=_decal(frame,7,Vector2(1121,540),116.)
-	for node in [heckler,mark]:
-		node.position.y+=338.
-		var pop=node.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		pop.tween_property(node,"position:y",node.position.y-338.,.27).set_delay(.33)
-		pop.tween_property(node,"rotation",.16,.17)
-		pop.tween_property(node,"rotation",-.11,.24)
-		pop.tween_property(node,"rotation",0.,.23)
+	heckler.position.y+=338.
+	var pop=heckler.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_property(heckler,"position:y",heckler.position.y-338.,.27).set_delay(.33)
+	pop.tween_property(heckler,"rotation",.16,.17)
+	pop.tween_property(heckler,"rotation",-.11,.24)
+	pop.tween_property(heckler,"rotation",0.,.23)
 
 func _expose(frame:Control,i:int,duration:float):
 	var text=shot(i)

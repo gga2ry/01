@@ -5,6 +5,8 @@ render_mode unshaded;
 uniform vec4 region;
 uniform float phase;
 uniform float splash=0.;
+varying float opacity;
+void vertex(){ opacity=COLOR.a; }
 void fragment(){
 	vec2 u=(UV-region.xy)/region.zw;
 	float wave=sin(TIME*2.4+u.y*15.+phase);
@@ -13,5 +15,5 @@ void fragment(){
 	vec4 ink=texture(TEXTURE,region.xy+clamp(u,.002,.998)*region.zw);
 	vec3 reflected=mix(ink.rgb,vec3(.09,.48,.55),.30);
 	reflected+=.14*smoothstep(.87,1.,sin(u.y*57.+wave*2.+TIME*2.));
-	COLOR=vec4(reflected,ink.a*.92*smoothstep(0.,.1,min(u.y,1.-u.y)));
+	COLOR=vec4(reflected,ink.a*opacity*.92*smoothstep(0.,.1,min(u.y,1.-u.y)));
 }

@@ -107,6 +107,11 @@ func _episodes():
 	await f.tap(1588,74)
 	g.state.running=true
 	g.refresh()
+	await hover(1382,510,["cue_lenses"])
+	g.state.glass=true
+	await hover(1382,510,[])
+	await hover(1128,537,["cue_town"])
+	await hover(1209,720,["cue_painting"])
 	await hover(832,141,["signal","coffee","palette"])
 	g.state.coffee=true
 	await hover(832,141,["signal","palette"])
